@@ -295,9 +295,9 @@ static const char *const PAGE_NAME[NPG] = {"PERFORM", "TIME/PHS", "MIXER", "PAN/
 static const char *const ENG_NAME[DR_ENGINES] = {"SUB", "CLK", "GRN", "SIN", "SUB-2", "CLK-2", "GRN-2", "SIN-2", "PULSE", "HARM", "NOISE", "VOID"};
 static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"}};
 static const char *const PAGE_K[NPG][4] = {
-    {0, 0, 0, "LEVEL"}, {"TUNE", "GLIDE", "SWELL", "DRIFT"}, {"LVL 1", "LVL 2", "LVL 3", "LVL 4"},
+    {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
-    {"TIME", "FDBK", "TONE", "MIX"}, {"SIZE", "DAMP", "MOD", "MIX"}, {"SPEED", "TIMBRE", "FILTER", "ROOM"},
+    {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"SIZE", "DAMP", "MOD", "MIX"}, {"SPEED", "TIMBRE", "FILTER", "ROOM"},
     {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", 0, 0}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
 static const char *const PUNCH_NAME[PU_N] = {"BURN", "VOID", "SHATTER", "WARBLE", "INFINITE", "SHIMMER DOWN", "THROW",
                                               "RING", "DECIMATE", "GATE", "SCREAM", "ROTATE"};
@@ -936,8 +936,7 @@ static void draw_header(void)
         int32_t pw = text_w(&FONT_XS, pg) + 8;
         cv_rect(x + 6, 3, pw, 16, K_RUST);
         cv_text(x + 10, 5, &FONT_XS, pg, K_BONE);
-        }
-    if (C->freeze) {
+        if (C->freeze) {
             int32_t fw = text_w(&FONT_XS, "Q-FREEZE") + 6;
             cv_rect(236 - fw, 3, fw, 16, K_RUST);
             cv_text(239 - fw, 5, &FONT_XS, "Q-FREEZE", K_BONE);
