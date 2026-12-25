@@ -966,14 +966,12 @@ static void draw_layers(void)
         int32_t y = (int32_t)i * 18, on = l->on, m = dr_meter[i];
         int32_t is_sel = (i == cur());
         cv_rect(0, y + 17, 240, 1, K_LINE);
+        t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
+        text_cat(t, BAND_TAG[i]);
         if (is_sel) {
             cv_rect(2, y + 1, 56, 15, K_RUST);
-            t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
-            text_cat(t, BAND_TAG[i]);
             cv_text(6, y + 1, &FONT_B, t, K_BONE);
         } else {
-            t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
-            text_cat(t, BAND_TAG[i]);
             cv_text(6, y + 1, &FONT_B, t, on ? K_BONE : K_ASH);
         }
         cv_rect(64, y + 3, 34, 12, on ? K_BONE : K_LINE);
@@ -993,7 +991,10 @@ static void draw_land(void)
     cv_begin(240, LH, K_BG);
     cv_rect(0, LH / 2, 240, 1, K_LINE);
     cv_rect(120, 0, 1, LH, K_LINE);
-    for (int32_t gx = 24; gx < 240; gx += 24) { cv_pset(gx, LH / 2 - 2, K_ASH); cv_pset(gx, LH / 2 + 2, K_ASH); }
+    for (int32_t gx = 24; gx < 240; gx += 24) {
+        cv_pset(gx, LH / 2 - 2, K_ASH);
+        cv_pset(gx, LH / 2 + 2, K_ASH);
+    }
     int32_t prev_y = LH / 2;
     for (int32_t i = 0; i < 64; i++) {
         int32_t s = dr_scope[i];
@@ -1075,9 +1076,36 @@ static void intro_draw(uint32_t t)
 {
     static const char MATRIX_CH[16] = "01#/X=+-*<>[]{}?";
     int still = (t == 0);
-    for (int32_t b = 0; b = lock_t) disp[c] = target[c];
-                else if (dt + 280u >= lock_t) disp[c] = MATRIX_CH[(t / 35u + (uint32_t)c * 7u) & 15u];
-                else disp[c] = ' ';
+    for (int32_t b = 0; b < 3; b++) {
+        int32_t y0 = b * 80;
+        cv_begin(240, 80, K_BG);
+        cv_oy = -y0;
+        cv_y0 = 0;
+        cv_y1 = 80;
+        cv_rect(120, 20, 1, 200, K_LINE);
+        cv_rect(20, 120, 200, 1, K_LINE);
+        if (still || t < 1150u) {
+            const char *brand = "UTOPOTRONIK";
+            int32_t bw = text_w(&FONT_M, brand);
+            int32_t bx = (240 - bw) / 2;
+            cv_rect(bx - 8, 96, bw + 16, 30, K_RUST);
+            cv_text(bx, 100, &FONT_M, brand, K_BONE);
+            const char *lab = "INDUSTRIAL ACOUSTIC LAB";
+            cv_text((240 - text_w(&FONT_XS, lab)) / 2, 134, &FONT_XS, lab, K_ASH);
+        } else {
+            uint32_t dt = t - 1150u;
+            const char *target = "ALVA";
+            char disp[5];
+            disp[4] = 0;
+            for (int32_t c = 0; c < 4; c++) {
+                uint32_t lock_t = (uint32_t)(c + 1) * 320u;
+                if (dt >= lock_t) {
+                    disp[c] = target[c];
+                } else if (dt + 280u >= lock_t) {
+                    disp[c] = MATRIX_CH[(t / 35u + (uint32_t)c * 7u) & 15u];
+                } else {
+                    disp[c] = ' ';
+                }
             }
             int32_t aw = text_w(&FONT_L, "ALVA");
             int32_t ax = (240 - aw) / 2;
