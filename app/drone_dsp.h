@@ -66,7 +66,9 @@ float dr_punch_fade(uint8_t b);
 /* the render to the UI: each layer's level and the output's, 0..255; the output's shape, 64 points, -127..127 */
 extern volatile uint8_t dr_meter[DR_LAYERS + 1];
 extern volatile int8_t dr_scope[64];
-extern volatile uint32_t dr_events;      /* GEIGER's clicks and STATIC's crackles so far (the screen's sparks) */
+extern volatile uint32_t dr_events;
+extern volatile int8_t dr_grn_wave[120];
+extern volatile uint8_t dr_grn_cursor[3];      /* GEIGER's clicks and STATIC's crackles so far (the screen's sparks) */
 
 void dr_defaults(dr_ctl_t *c);           /* the power-on scene */
 void dr_init(void);                      /* before the audio starts */

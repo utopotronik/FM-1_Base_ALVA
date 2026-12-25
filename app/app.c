@@ -293,11 +293,7 @@ void app_init(void)
 enum { PG_LAYER, PG_SHAPE, PG_MIX, PG_PAN, PG_DIRT, PG_FILTER, PG_DELAY, PG_REVERB, PG_WEATHER, PG_SCENE, PG_GLOBAL, PG_OUT, PG_MACRO, PG_PUNCH, PG_MACRO2, NPG };
 static const char *const PAGE_NAME[NPG] = {"PERFORM", "TIME/PHS", "MIXER", "PAN/FLD", "BISCUIT", "FILTER", "DELAY", "BLACKHOLE", "COHESION", "MEMORY", "QUANTUM", "MASTER", "MACRO", "IMPULSE", "MACRO 2"};
 static const char *const ENG_NAME[DR_ENGINES] = {"SUB", "CLK", "GRN", "SIN", "SUB-2", "CLK-2", "GRN-2", "SIN-2", "PULSE", "HARM", "NOISE", "VOID"};
-static const char *const ENG_K[DR_ENGINES][3] = {
-    {"BEAT", "CROSS", "SHARP"}, {"SPREAD", "BRIGHT", "GRIT"}, {"RATIO", "INDEX", "FEEDBK"},
-    {"FOCUS", "SWEEP", "RUMBLE"}, {"FEEDBK", "DAMP", "EXCITE"}, {"RATE", "RING", "FIRE"},
-    {"SIZE", "SCATTER", "DENSITY"}, {"BUZZ", "RATTLE", "SAG"}, {"PRESS", "METAL", "GRIND"},
-    {"VOWEL", "BREATH", "CROWD"}, {"TUNE", "SIGNAL", "FADE"}, {"CHAOS", "BREAK", "GRIT"}};
+static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"}};
 static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"TUNE", "GLIDE", "SWELL", "DRIFT"}, {"LVL 1", "LVL 2", "LVL 3", "LVL 4"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
@@ -940,7 +936,8 @@ static void draw_header(void)
         int32_t pw = text_w(&FONT_XS, pg) + 8;
         cv_rect(x + 6, 3, pw, 16, K_RUST);
         cv_text(x + 10, 5, &FONT_XS, pg, K_BONE);
-        if (C->freeze) {
+        }
+    if (C->freeze) {
             int32_t fw = text_w(&FONT_XS, "Q-FREEZE") + 6;
             cv_rect(236 - fw, 3, fw, 16, K_RUST);
             cv_text(239 - fw, 5, &FONT_XS, "Q-FREEZE", K_BONE);
@@ -958,7 +955,7 @@ static void draw_header(void)
 
 static void draw_layers(void)
 {
-    static const char *const BAND_TAG[4] = {"SUB", "CLK", "GRN", "SIN"};
+    static const char *const BAND_TAG[4] = {"SUB-BASS", "CLICK-FX", "GRANULAR", "SINE-L/R"};
     char t[12];
     cv_begin(240, 72, K_BG);
     for (uint32_t i = 0; i < DR_LAYERS; i++) {
@@ -969,16 +966,16 @@ static void draw_layers(void)
         t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
         text_cat(t, BAND_TAG[i]);
         if (is_sel) {
-            cv_rect(2, y + 1, 56, 15, K_RUST);
+            cv_rect(2, y + 1, 76, 15, K_RUST);
             cv_text(6, y + 1, &FONT_B, t, K_BONE);
         } else {
             cv_text(6, y + 1, &FONT_B, t, on ? K_BONE : K_ASH);
         }
-        cv_rect(64, y + 3, 34, 12, on ? K_BONE : K_LINE);
-        cv_text(68, y + 2, &FONT_XS, on ? "ON" : "MUTE", on ? K_BG : K_ASH);
-        cv_rect(104, y + 5, 130, 8, K_PANEL);
-        cv_rect(104, y + 5, m * 130 / 255, 8, on ? K_BONE : K_LINE);
-        cv_rect(104 + l->p[3] * 129 / 127, y + 2, 2, 13, is_sel ? K_RUST : K_BONE);
+        cv_rect(82, y + 3, 32, 12, on ? K_BONE : K_LINE);
+        cv_text(85, y + 2, &FONT_XS, on ? "ON" : "MUTE", on ? K_BG : K_ASH);
+        cv_rect(118, y + 5, 118, 8, K_PANEL);
+        cv_rect(118, y + 5, m * 118 / 255, 8, on ? K_BONE : K_LINE);
+        cv_rect(118 + l->p[3] * 117 / 127, y + 2, 2, 13, is_sel ? K_RUST : K_BONE);
     }
     cv_blit(0, 114);
 }
@@ -995,6 +992,28 @@ static void draw_land(void)
         cv_pset(gx, LH / 2 - 2, K_ASH);
         cv_pset(gx, LH / 2 + 2, K_ASH);
     }
+    if (cur() == 2u) {
+        static const char *const SLOT_NAMES[8] = {"A1:SINE", "A2:HUM", "A3:STAT", "A4:GLAS", "B1:USR1", "B2:USR2", "B3:USR3", "B4:USR4"};
+        uint8_t sl = (uint8_t)((C->L[2].p[0] * 8u) >> 7);
+        if (sl > 7u) sl = 7u;
+        int32_t x_st = (int32_t)dr_grn_cursor[0] * 2;
+        int32_t x_en = (int32_t)dr_grn_cursor[1] * 2;
+        int32_t x_ps = (int32_t)dr_grn_cursor[2] * 2;
+        if (x_en > x_st) cv_rect(x_st, 2, x_en - x_st, LH - 4, K_PANEL);
+        for (int32_t w = 0; w < 120; w++) {
+            int32_t amp = dr_grn_wave[w];
+            if (amp < 0) amp = -amp;
+            int32_t h = (amp * (LH - 14) / 127) + 1;
+            int32_t wx = w * 2;
+            uint16_t col = (wx >= x_st && wx <= x_en) ? K_BONE : K_ASH;
+            cv_rect(wx, (LH / 2) - h / 2, 1, h, col);
+        }
+        cv_rect(x_st, 2, 2, LH - 4, K_BONE);
+        cv_rect(x_en, 2, 2, LH - 4, K_BONE);
+        cv_rect(x_ps, 0, 2, LH, K_RUST);
+        cv_rect(3, 3, 52, 13, K_RUST);
+        cv_text(6, 4, &FONT_T, SLOT_NAMES[sl], K_BONE);
+    } else {
     int32_t prev_y = LH / 2;
     for (int32_t i = 0; i < 64; i++) {
         int32_t s = dr_scope[i];
@@ -1008,6 +1027,7 @@ static void draw_land(void)
         int32_t lx = 120 + (s * 42 / 127);
         int32_t ly = (LH / 2) - (s_quad * (LH / 2 - 8) / 127);
         cv_rect(lx, ly, 2, 2, K_BONE);
+    }
     }
     if (C->freeze) {
         int32_t fw = text_w(&FONT_T, "QUANTUM LOCK") + 8;

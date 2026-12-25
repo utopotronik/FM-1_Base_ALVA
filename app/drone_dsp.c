@@ -12,6 +12,8 @@ volatile dr_ctl_t dr_ctl;
 volatile uint8_t dr_meter[DR_LAYERS + 1];
 volatile int8_t dr_scope[64];
 volatile uint32_t dr_events = 0;
+volatile int8_t dr_grn_wave[120];
+volatile uint8_t dr_grn_cursor[3];
 
 const uint8_t DR_PK_DEF[PU_N][4] = {
     {90, 40, 20, 10}, {100, 80, 60, 20}, {110, 90, 70, 15}, {60, 80, 50, 20},
@@ -193,6 +195,11 @@ void dr_render(float *lr, uint32_t n) {
     if (grn_slot >= GRN_SLOTS) grn_slot = GRN_SLOTS - 1;
     float grn_pos_norm = dr_ctl.L[2].p[1] * (1.0f / 127.0f);
     float grn_dens_norm = dr_ctl.L[2].p[2] * (1.0f / 127.0f);
+    float grn_start_norm = (dr_ctl.L[2].tune < 64 ? (64 - dr_ctl.L[2].tune) : 0) * (1.0f / 64.0f) * 0.85f;
+    float grn_end_norm   = 0.15f + (dr_ctl.L[2].glide * (1.0f / 127.0f)) * 0.85f;
+    if (grn_end_norm <= grn_start_norm + 0.08f) grn_end_norm = grn_start_norm + 0.08f;
+    float grn_size_ms    = 6.0f + (dr_ctl.L[2].swell * (1.0f / 127.0f)) * 114.0f;
+    float grn_pitch      = 0.5f + (dr_ctl.L[2].drift * (1.0f / 127.0f)) * 1.5f;
     float lvl2 = on2 ? (dr_ctl.L[2].p[3] * (1.0f / 127.0f)) : 0.0f;
     uint8_t harm_idx = (uint8_t)((dr_ctl.L[3].p[0] * 8) >> 7);
     if (harm_idx > 7) harm_idx = 7;
@@ -201,8 +208,8 @@ void dr_render(float *lr, uint32_t n) {
     float tension = (dr_ctl.glob[GL_UNREST] > dr_ctl.macro[MC_UNREST] ? dr_ctl.glob[GL_UNREST] : dr_ctl.macro[MC_UNREST]) * (1.0f / 127.0f);
     uint8_t freeze = dr_ctl.freeze;
     uint8_t capture = dr_ctl.capture;
-    float root_hz = 28.0f + p0_0 * 57.0f;
-    float sub_decay = 0.9992f + p0_1 * 0.00072f;
+    float root_hz = 24.0f + p0_0 * 56.0f;
+    float sub_decay = 0.9985f + powf(p0_1, 0.45f) * 0.001485f;
     float sin_hz = root_hz * HARM_RATIOS[harm_idx];
     float step_ms = 50.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 200.0f;
     float samples_per_step = step_ms * 0.001f * SR;
@@ -257,7 +264,7 @@ if (sub_ph >= 1.0f) sub_ph -= 1.0f;
 if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0025f * SR));
 if (sub_atk > 1.0f) sub_atk = 1.0f;
 float s_sub = sinf(TWO_PI * sub_ph) * sub_env * sub_atk;
-s_sub = fast_tanh(s_sub * (1.0f + p0_2 * 1.6f)) * lvl0 * 0.85f;
+s_sub = fast_tanh(s_sub * (1.35f + p0_2 * 2.4f)) * lvl0 * 1.15f;
 sub_env *= sub_decay;
 float noise_raw = (quantum_randf() * 2.0f - 1.0f);
 float hp = noise_raw - clk_prev + 0.88f * clk_hp;
@@ -374,9 +381,9 @@ bass_mono_lp += 0.0155f * (mid - bass_mono_lp);
 float mid_hi = mid - bass_mono_lp;
 out_l = bass_mono_lp + mid_hi + side;
 out_r = bass_mono_lp + mid_hi - side;
-float y_l = 0.996f * (hpf_l_y1 + out_l - hpf_l_x1);
+float y_l = 0.9972f * (hpf_l_y1 + out_l - hpf_l_x1);
 hpf_l_x1 = out_l; hpf_l_y1 = y_l;
-float y_r = 0.996f * (hpf_r_y1 + out_r - hpf_r_x1);
+float y_r = 0.9972f * (hpf_r_y1 + out_r - hpf_r_x1);
 hpf_r_x1 = out_r; hpf_r_y1 = y_r;
 y_l = fast_tanh(y_l * 1.12f);
 y_r = fast_tanh(y_r * 1.12f);
