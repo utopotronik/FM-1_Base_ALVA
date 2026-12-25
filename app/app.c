@@ -21,16 +21,16 @@
 static uint32_t land_of(uint32_t b) { b /= 16u; return b < NLAND ? b : NLAND - 1u; }   /* a scene's place byte to its place */
 
 /* ------------------------------------------------------------------------------------------------- colours --- */
-#define K_BG RGB(10, 11, 9)
-#define K_PANEL RGB(26, 28, 22)
-#define K_LINE RGB(48, 52, 40)
-#define K_ASH RGB(110, 112, 96)
-#define K_BONE RGB(214, 210, 186)
-#define K_TOX RGB(170, 230, 40)
-#define K_RUST RGB(226, 112, 34)
-#define K_BLOOD RGB(222, 44, 32)
-#define K_ICE RGB(150, 200, 196)
-static const uint16_t LAYER_INK[DR_LAYERS] = {K_TOX, K_RUST, K_ICE, RGB(200, 70, 120)};
+#define K_BG RGB(0, 0, 0)
+#define K_PANEL RGB(20, 20, 20)
+#define K_LINE RGB(52, 52, 52)
+#define K_ASH RGB(130, 130, 130)
+#define K_BONE RGB(255, 255, 255)
+#define K_TOX RGB(255, 255, 255)
+#define K_RUST RGB(230, 30, 30)
+#define K_BLOOD RGB(230, 30, 30)
+#define K_ICE RGB(255, 255, 255)
+static const uint16_t LAYER_INK[DR_LAYERS] = {K_BONE, K_BONE, K_BONE, K_BONE};
 
 /* --------------------------------------------------------------------------------------------- the scenes --- */
 #define NSCENES 16
@@ -291,9 +291,8 @@ void app_init(void)
 
 /* ------------------------------------------------------------------------------------------------ the UI --- */
 enum { PG_LAYER, PG_SHAPE, PG_MIX, PG_PAN, PG_DIRT, PG_FILTER, PG_DELAY, PG_REVERB, PG_WEATHER, PG_SCENE, PG_GLOBAL, PG_OUT, PG_MACRO, PG_PUNCH, PG_MACRO2, NPG };
-static const char *const PAGE_NAME[NPG] = {"LAYER", "SHAPE", "MIX", "PAN", "DIRT", "FILTER", "DELAY", "REVERB", "WEATHER", "SCENE", "GLOBAL", "OUT", "MACRO", "PUNCH", "MACRO 2"};
-static const char *const ENG_NAME[DR_ENGINES] = {"HIVE", "SWARM", "ROT", "WIND", "HOWL", "GEIGER", "SMEAR", "HUM",
-                                                 "SCRAPE", "CHOIR", "STATIC", "CHAOS"};
+static const char *const PAGE_NAME[NPG] = {"PERFORM", "TIME/PHS", "MIXER", "PAN/FLD", "BISCUIT", "FILTER", "DELAY", "BLACKHOLE", "COHESION", "MEMORY", "QUANTUM", "MASTER", "MACRO", "IMPULSE", "MACRO 2"};
+static const char *const ENG_NAME[DR_ENGINES] = {"SUB", "CLK", "GRN", "SIN", "SUB-2", "CLK-2", "GRN-2", "SIN-2", "PULSE", "HARM", "NOISE", "VOID"};
 static const char *const ENG_K[DR_ENGINES][3] = {
     {"BEAT", "CROSS", "SHARP"}, {"SPREAD", "BRIGHT", "GRIT"}, {"RATIO", "INDEX", "FEEDBK"},
     {"FOCUS", "SWEEP", "RUMBLE"}, {"FEEDBK", "DAMP", "EXCITE"}, {"RATE", "RING", "FIRE"},
@@ -927,45 +926,61 @@ static void draw_header(void)
     char t[24];
     uint32_t now = plat_ms();
     cv_begin(240, 24, K_BG);
+    cv_rect(0, 23, 240, 1, K_LINE);
     if (now < ui.msg_until) {
-        int32_t x = cv_text(8, 4, &FONT_B, ui.msg[0], K_BONE);
-        cv_text(x + 8, 4, &FONT_B, ui.msg[1], K_TOX);
+        int32_t w = text_w(&FONT_B, ui.msg[0]) + 8;
+        cv_rect(4, 2, w, 19, K_RUST);
+        int32_t x = cv_text(8, 3, &FONT_B, ui.msg[0], K_BONE);
+        cv_text(x + 8, 3, &FONT_B, ui.msg[1], K_BONE);
     } else {
-        int32_t x = cv_text(8, 4, &FONT_B, "MONODRONE", K_TOX);
-        t[0] = 0; int_text(st.cur + 1, t); text_cat(t, " ");
-        { char nm[11]; for (uint32_t q = 0; q < 10u; q++) nm[q] = st.sc[st.cur].name[q]; nm[10] = 0; text_cat(t, nm); }
-        x = cv_text(x + 10, 6, &FONT_XS, t, K_ASH);
-        cv_text(x + 8, 6, &FONT_XS, ui.page == PG_PUNCH && ui.pedit ? PUNCH_NAME[ui.pedit - 1u] : PAGE_NAME[ui.page], K_BONE);
-        static uint32_t seen, red_until;
-        if (overloads != seen) { seen = overloads; red_until = now + 2000u; }
-        int_text((int32_t)plat_cpu_pct(), t); text_cat(t, "%");
-        if (!plat_cpu2_on()) text_cat(t, " 1C");
-        cv_text(232 - text_w(&FONT_XS, t), 6, &FONT_XS, t, now < red_until || plat_cpu_pct() > 85u ? K_BLOOD : K_LINE);
+        int32_t x = cv_text(6, 3, &FONT_B, "ALVA", K_BONE);
+        t[0] = 0; int_text(st.cur + 1, t);
+        x = cv_text(x + 8, 5, &FONT_XS, t, K_ASH);
+        const char *pg = ui.page == PG_PUNCH && ui.pedit ? PUNCH_NAME[ui.pedit - 1u] : PAGE_NAME[ui.page];
+        int32_t pw = text_w(&FONT_XS, pg) + 8;
+        cv_rect(x + 6, 3, pw, 16, K_RUST);
+        cv_text(x + 10, 5, &FONT_XS, pg, K_BONE);
+        if (C->freeze) {
+            int32_t fw = text_w(&FONT_XS, "Q-FREEZE") + 6;
+            cv_rect(236 - fw, 3, fw, 16, K_RUST);
+            cv_text(239 - fw, 5, &FONT_XS, "Q-FREEZE", K_BONE);
+        } else if (C->capture) {
+            int32_t cw = text_w(&FONT_XS, "CAPTURE") + 6;
+            cv_rect(236 - cw, 3, cw, 16, K_RUST);
+            cv_text(239 - cw, 5, &FONT_XS, "CAPTURE", K_BONE);
+        } else {
+            int_text((int32_t)plat_cpu_pct(), t); text_cat(t, "%");
+            cv_text(234 - text_w(&FONT_XS, t), 5, &FONT_XS, t, K_ASH);
+        }
     }
     cv_blit(0, 0);
 }
 
 static void draw_layers(void)
 {
+    static const char *const BAND_TAG[4] = {"SUB", "CLK", "GRN", "SIN"};
     char t[12];
     cv_begin(240, 72, K_BG);
     for (uint32_t i = 0; i < DR_LAYERS; i++) {
         const dr_layer_t *l = &C->L[i];
         int32_t y = (int32_t)i * 18, on = l->on, m = dr_meter[i];
-        uint16_t ink = LAYER_INK[i];
-        if (i == cur()) cv_rect(0, y, 240, 18, K_PANEL);
-        cv_rect(4, y + 2, 15, 15, on ? ink : K_LINE);
-        t[0] = (char)('1' + i); t[1] = 0;
-        cv_text(8, y + 1, &FONT_B, t, on ? K_BG : K_ASH);
-        cv_text(26, y + 1, &FONT_B, ENG_NAME[l->engine], on ? K_BONE : K_ASH);
-        note_name(l->note[0], t);
-        {
-            int32_t xe = cv_text(98, y + 1, &FONT_B, t, on ? ink : K_ASH);
-            if (l->nv > 1u) { char pl[4] = {'+', (char)('0' + l->nv - 1u), 0, 0}; cv_text(xe + 2, y + 4, &FONT_XS, pl, on ? ink : K_ASH); }
+        int32_t is_sel = (i == cur());
+        cv_rect(0, y + 17, 240, 1, K_LINE);
+        if (is_sel) {
+            cv_rect(2, y + 1, 56, 15, K_RUST);
+            t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
+            text_cat(t, BAND_TAG[i]);
+            cv_text(6, y + 1, &FONT_B, t, K_BONE);
+        } else {
+            t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
+            text_cat(t, BAND_TAG[i]);
+            cv_text(6, y + 1, &FONT_B, t, on ? K_BONE : K_ASH);
         }
-        cv_rect(140, y + 6, 94, 7, K_LINE);
-        cv_rect(140, y + 6, m * 94 / 255, 7, on ? ink : K_ASH);
-        cv_rect(140 + l->p[3] * 93 / 127, y + 3, 1, 13, K_BONE);
+        cv_rect(64, y + 3, 34, 12, on ? K_BONE : K_LINE);
+        cv_text(68, y + 2, &FONT_XS, on ? "ON" : "MUTE", on ? K_BG : K_ASH);
+        cv_rect(104, y + 5, 130, 8, K_PANEL);
+        cv_rect(104, y + 5, m * 130 / 255, 8, on ? K_BONE : K_LINE);
+        cv_rect(104 + l->p[3] * 129 / 127, y + 2, 2, 13, is_sel ? K_RUST : K_BONE);
     }
     cv_blit(0, 114);
 }
@@ -975,33 +990,29 @@ static void draw_layers(void)
 #define K_INK RGB(226, 228, 212)
 static void draw_land(void)
 {
-    static uint32_t last, built = 0xFFFFFFFFu;
-    uint32_t now = plat_ms(), want = land_of(st.sc[st.cur].land);
-    uint32_t key = want | (uint32_t)st.cur << 8;
-    char nm[12];
-    if (key != built) { land_make(want, st.cur + 1u); built = key; }
-    uint32_t dt = last ? (now - last) / 16u : 1u;
-    if (dt > 6u) dt = 6u;
-    if (!dt) dt = 1u;
-    last = now;
-    land_frame(dt, dr_meter[DR_LAYERS], ((int32_t)C->mod[MOD_SPACE] - 50) / 14, dr_events, C->punch, C->freeze);
-    cv_begin(240, LH, K_NIGHT);
-    for (int32_t y = 0; y < LH; y++)
-        for (int32_t x = 0; x < LW; x++)
-            if ((lw[y][x >> 3] >> (7 - (x & 7))) & 1u) cv_pset(x, y, K_INK);
-    /* a card's frame, rounded, and its tag: the scene's name */
-    cv_rect(1, 0, 238, 1, K_INK); cv_rect(1, LH - 1, 238, 1, K_INK);
-    cv_rect(0, 1, 1, LH - 2, K_INK); cv_rect(239, 1, 1, LH - 2, K_INK);
-    for (uint32_t q = 0; q < 10u; q++) nm[q] = st.sc[st.cur].name[q];
-    nm[10] = 0;
-    {
-        int32_t w = text_w(&FONT_T, nm) + 8;
-        cv_rect(3, 3, w, 13, K_NIGHT);
-        cv_rect(4, 3, w - 2, 1, K_INK); cv_rect(4, 15, w - 2, 1, K_INK);
-        cv_rect(3, 4, 1, 11, K_INK); cv_rect(3 + w - 1, 4, 1, 11, K_INK);
-        cv_text(7, 4, &FONT_T, nm, K_INK);
+    cv_begin(240, LH, K_BG);
+    cv_rect(0, LH / 2, 240, 1, K_LINE);
+    cv_rect(120, 0, 1, LH, K_LINE);
+    for (int32_t gx = 24; gx < 240; gx += 24) { cv_pset(gx, LH / 2 - 2, K_ASH); cv_pset(gx, LH / 2 + 2, K_ASH); }
+    int32_t prev_y = LH / 2;
+    for (int32_t i = 0; i < 64; i++) {
+        int32_t s = dr_scope[i];
+        int32_t x = i * 240 / 63;
+        int32_t y = (LH / 2) - (s * (LH / 2 - 6) / 127);
+        int32_t y0 = prev_y < y ? prev_y : y;
+        int32_t h = (prev_y < y ? y - prev_y : prev_y - y) + 1;
+        cv_rect(x, y0, 2, h, K_BONE);
+        prev_y = y;
+        int32_t s_quad = dr_scope[(i + 16) & 63];
+        int32_t lx = 120 + (s * 42 / 127);
+        int32_t ly = (LH / 2) - (s_quad * (LH / 2 - 8) / 127);
+        cv_rect(lx, ly, 2, 2, K_BONE);
     }
-    if (C->freeze) cv_text(236 - text_w(&FONT_T, "FROZEN"), LH - 14, &FONT_T, "FROZEN", K_INK);
+    if (C->freeze) {
+        int32_t fw = text_w(&FONT_T, "QUANTUM LOCK") + 8;
+        cv_rect(236 - fw, 4, fw, 13, K_RUST);
+        cv_text(240 - fw, 5, &FONT_T, "QUANTUM LOCK", K_BONE);
+    }
     cv_blit(0, 24);
 }
 
@@ -1011,13 +1022,13 @@ static void draw_knobs(void)
     uint32_t now = plat_ms();
     cv_begin(240, 54, K_BG);
     cv_rect(0, 0, 240, 1, K_LINE);
-    if (ui.rn) {                         /* renaming: the name big, a cell per letter, the cursor under one */
+    if (ui.rn) {
         cv_text(4, 4, &FONT_XS, "RENAME   K1 MOVE   K2 LETTER   SAVE KEEPS", K_ASH);
         for (uint32_t q = 0; q < 8u; q++) {
             int32_t x = 8 + (int32_t)q * 28;
             char c[2] = {ui.rn_buf[q], 0};
-            cv_text(x + 2, 18, &FONT_M, c, q == ui.rn_pos ? K_TOX : K_BONE);
-            cv_rect(x, 46, 24, q == ui.rn_pos ? 4 : 1, q == ui.rn_pos ? K_TOX : K_LINE);
+            if (q == ui.rn_pos) cv_rect(x - 2, 16, 26, 28, K_RUST);
+            cv_text(x + 2, 18, &FONT_M, c, K_BONE);
         }
         cv_blit(0, 186);
         return;
@@ -1025,15 +1036,15 @@ static void draw_knobs(void)
     for (uint32_t k = 0; k < 4u; k++) {
         int32_t x = 2 + (int32_t)k * 60;
         const uint8_t *r = knob_ref(ui.page, k);
-        int lit = ui.turned_at[k] && now - ui.turned_at[k] < 600u;
+        int lit = ui.turned_at[k] && now - ui.turned_at[k] < 650u;
         const char *lab = knob_label(ui.page, k);
-        uint16_t ink = ui.page == PG_MIX || ui.page == PG_PAN ? LAYER_INK[k] : ui.page <= PG_SHAPE || ui.page == PG_OUT ? LAYER_INK[cur()] : K_RUST;
+        if (lit) cv_rect(x, 2, 57, 15, K_RUST);
         cv_text(x + 2, 4, &FONT_XS, lab ? lab : "", lit ? K_BONE : K_ASH);
         knob_value(ui.page, k, t);
-        if (text_w(&FONT_M, t) <= 57) cv_text(x + 2, 18, &FONT_M, t, lit ? K_BONE : ink);
-        else cv_text(x + 2, 24, &FONT_B, t, lit ? K_BONE : ink);
-        cv_rect(x + 2, 46, 54, 4, K_LINE);
-        if (r) cv_rect(x + 2, 46, *r * 54 / 127, 4, ink);
+        if (text_w(&FONT_M, t) <= 57) cv_text(x + 2, 18, &FONT_M, t, K_BONE);
+        else cv_text(x + 2, 24, &FONT_B, t, K_BONE);
+        cv_rect(x + 2, 46, 54, 4, K_PANEL);
+        if (r) cv_rect(x + 2, 46, *r * 54 / 127, 4, lit ? K_RUST : K_BONE);
     }
     cv_blit(0, 186);
 }
@@ -1062,85 +1073,25 @@ static inline int logo_bit(const uint8_t *b, int32_t x, int32_t y)
 /* one frame at t ms (0: the splash, still: the head and the name whole, no weather) */
 static void intro_draw(uint32_t t)
 {
-    static const char *const TAG = "MUSIC FOR IRRADIATED LANDSCAPES";
-    int still = t == 0;
-    int32_t in = still ? 17 : (int32_t)(t * 17u / 900u);                       /* the head coming up: 0..16 */
-    int32_t out = t > INTRO_MS - 450u ? (int32_t)((t - (INTRO_MS - 450u)) * 17u / 450u) : 0;   /* and going */
-    int32_t tone = in - out;
-    int32_t tear_y = -1, tear_h = 0, tear_dx = 0;
-    int32_t fc[6][3];
-    if (tone > 16) tone = 16;
-    if (!still && (t / 90u) % 9u == 4u) {                       /* now and then the picture tears */
-        uint32_t h = (t / 90u) * 2654435761u;
-        tear_y = LOGO_Y + (int32_t)((h >> 8) % LOGO_N); tear_h = 3 + (int32_t)((h >> 16) % 9u); tear_dx = (int32_t)((h >> 4) % 15u) - 7;
-    }
-    for (int32_t i = 0; i < 6; i++) {                           /* the fog: six banks drifting at their own speeds */
-        int32_t span = 360, sp = 14 + i * 9;
-        fc[i][0] = (int32_t)(((t / (uint32_t)sp) + (uint32_t)i * 97u) % (uint32_t)span) - 60;
-        fc[i][1] = i < 4 ? 20 + i * 30 : 214 + (i - 4) * 18;
-        fc[i][2] = 38 + (i * 17) % 30;
-    }
-    if (!still && t - intro_last >= 16u) {                       /* the ash and the sparks move on */
-        uint32_t dt = (t - intro_last) / 16u;
-        if (dt > 4u) dt = 4u;
-        intro_last = t;
-        for (int32_t i = 0; i < 40; i++) {
-            if (!iash[i].s) { iash[i].x = (int16_t)((irnd() % 240u) * 16u); iash[i].y = (int16_t)(-(int32_t)(irnd() % 240u) * 16); iash[i].s = (uint8_t)(4u + irnd() % 8u); }
-            iash[i].y = (int16_t)(iash[i].y + (int32_t)iash[i].s * (int32_t)dt);
-            iash[i].x = (int16_t)(iash[i].x + ((int32_t)(irnd() % 5u) - 2 + 3) * (int32_t)dt);
-            if (iash[i].y >= 240 * 16 || iash[i].x >= 240 * 16) iash[i].s = 0;
-        }
-        for (int32_t i = 0; i < 5; i++) if (ispark[i][2] > 0) ispark[i][2]--;
-        if ((irnd() % 7u) == 0) {
-            int16_t *k = ispark[irnd() % 5u];
-            k[0] = (int16_t)(8 + irnd() % 224u); k[1] = (int16_t)(8 + irnd() % 224u); k[2] = 4;
-        }
-    }
-    for (int32_t b = 0; b < 3; b++) {                            /* three bands of 80 rows */
-        int32_t y0 = b * 80;
-        cv_begin(240, 80, K_BG);
-        for (int32_t y = 0; y < 80; y++) {
-            int32_t gy = y0 + y, ly = gy - LOGO_Y, sh = gy >= tear_y && gy < tear_y + tear_h ? tear_dx : 0;
-            for (int32_t x = 0; x < 240; x++) {
-                int32_t lx = x - LOGO_X + sh;
-                int32_t th = BAYER[gy & 3][x & 3];
-                if (logo_bit(LOGO_MASK, lx, ly)) {
-                    if (logo_bit(LOGO_INK, lx, ly) && tone > th) cv_pset(x, y, K_INK);
-                    continue;
-                }
-                if (still || (gy > INTRO_NAME_Y - 6 && gy < INTRO_TAG_Y + 22)) continue;
-                int32_t f = 0;                                   /* the fog behind: the thickest bank here */
-                for (int32_t i = 0; i < 6; i++) {
-                    int32_t dx = x - fc[i][0], dy = (gy - fc[i][1]) * 2, r = fc[i][2], d = dx * dx + dy * dy;
-                    if (d < r * r) { int32_t v = 5 * (r * r - d) / (r * r) + 1; if (v > f) f = v; }
-                }
-                if (f - out / 3 > th) cv_pset(x, y, K_INK);
+    static const char MATRIX_CH[16] = "01#/X=+-*<>[]{}?";
+    int still = (t == 0);
+    for (int32_t b = 0; b = lock_t) disp[c] = target[c];
+                else if (dt + 280u >= lock_t) disp[c] = MATRIX_CH[(t / 35u + (uint32_t)c * 7u) & 15u];
+                else disp[c] = ' ';
             }
-        }
-        cv_oy = -y0; cv_y0 = 0; cv_y1 = 80;                     /* (the name and the sparks in screen rows) */
-        if (still || t > 500u) {                                 /* the name, typed in letter by letter */
-            char nm[10] = "MONODRONE";
-            uint32_t n = still ? 9u : (t - 500u) / 55u;
-            if (n < 9u) nm[n] = 0;
-            if (out < 12) {
-                cv_text((240 - text_w(&FONT_L, "MONODRONE")) / 2, INTRO_NAME_Y, &FONT_L, nm, K_TOX);
-                if (still || t > 1100u) cv_text((240 - text_w(&FONT_XS, TAG)) / 2, INTRO_TAG_Y, &FONT_XS, TAG, K_RUST);
+            int32_t aw = text_w(&FONT_L, "ALVA");
+            int32_t ax = (240 - aw) / 2;
+            if (dt >= 1280u) cv_rect(ax - 8, 92, aw + 16, 36, K_RUST);
+            cv_text(ax, 94, &FONT_L, disp, K_BONE);
+            if (dt >= 1350u) {
+                const char *sub = "QUANTUM FREQUENCY INSTRUMENT";
+                cv_text((240 - text_w(&FONT_XS, sub)) / 2, 140, &FONT_XS, sub, K_ASH);
             }
         }
         if (!still) {
-            for (int32_t i = 0; i < 40; i++)
-                if (iash[i].s && iash[i].y >= 0) cv_pset(iash[i].x / 16, iash[i].y / 16, K_INK);
-            for (int32_t i = 0; i < 5; i++)
-                if (ispark[i][2] > 0) {
-                    int32_t sx = ispark[i][0], sy = ispark[i][1], r = 5 - ispark[i][2];
-                    cv_pset(sx, sy, K_BONE); cv_pset(sx - r, sy, K_BONE); cv_pset(sx + r, sy, K_BONE);
-                    cv_pset(sx, sy - r, K_BONE); cv_pset(sx, sy + r, K_BONE);
-                }
-            if (out < 12) {                                       /* loading: a line along the bottom */
-                int32_t w = (int32_t)(t * 200u / (INTRO_MS - 450u));
-                cv_rect(20, 226, 200, 1, K_LINE);
-                cv_rect(20, 226, w > 200 ? 200 : w, 1, K_TOX);
-            }
+            int32_t w = (int32_t)(t * 200u / INTRO_MS);
+            cv_rect(20, 222, 200, 1, K_LINE);
+            cv_rect(20, 222, w > 200 ? 200 : w, 2, K_RUST);
         }
         cv_oy = cv_y0 = 0;
         cv_blit(0, (uint32_t)y0);
