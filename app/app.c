@@ -963,7 +963,7 @@ static void draw_layers(void)
         int32_t is_sel = (i == cur());
         cv_rect(0, y + 17, 240, 1, K_LINE);
         t[0] = (char)('1' + i); t[1] = ' '; t[2] = 0;
-        text_cat(t, BAND_TAG[i]);
+        text_cat(t, (i == 3u && dr_get_scale() > 0u) ? dr_scale_name(dr_get_scale()) : BAND_TAG[i]);
         if (is_sel) {
             cv_rect(2, y + 1, 76, 15, K_RUST);
             cv_text(6, y + 1, &FONT_B, t, K_BONE);
@@ -975,6 +975,7 @@ static void draw_layers(void)
         cv_rect(118, y + 5, 118, 8, K_PANEL);
         cv_rect(118, y + 5, m * 118 / 255, 8, on ? K_BONE : K_LINE);
         cv_rect(118 + l->p[3] * 117 / 127, y + 2, 2, 13, is_sel ? K_RUST : K_BONE);
+        if (i == 3u && m > 12) cv_rect(231, y + 4, 5, 10, K_RUST);
     }
     cv_blit(0, 114);
 }
