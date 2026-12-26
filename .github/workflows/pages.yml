@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# MONODRONE's site on GitHub Pages (Settings > Pages > Source: GitHub Actions), on every push to main and after
+# ALVA's site on GitHub Pages (Settings > Pages > Source: GitHub Actions), on every push to main and after
 # every release: the manual (docs/manual) and the browser emulator always; once there is a release, also the front
 # page, the web installer and the download (base/tools/make_site.py, with the release's attested package).
 name: Site
@@ -49,9 +49,9 @@ jobs:
           out=build/site
           if [ -n "$tag" ]; then
             version=${tag#v}
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "monodrone-$version.fwsc" --dir build/rel
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "alva-$version.fwsc" --dir build/rel
             ./build.sh --web --release "$version"
-            python3 base/tools/make_site.py app "build/rel/monodrone-$version.fwsc" "$version" "$out"
+            python3 base/tools/make_site.py app "build/rel/alva-$version.fwsc" "$version" "$out"
           else
             # no release yet: the manual, the emulator and a front page pointing at them
             ./build.sh --web
@@ -76,7 +76,7 @@ jobs:
               if line.strip(): para.append(inline(line.strip()))
               elif para: out.append("<p>%s</p>" % " ".join(para)); para = []
           page = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                  '<title>MONODRONE</title><style>body{background:#0a0b09;color:#d6d2ba;font:17px/1.55 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:32px 16px}'
+                  '<title>ALVA</title><style>body{background:#0a0b09;color:#d6d2ba;font:17px/1.55 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:32px 16px}'
                   'h1{color:#aae628;font-size:56px;letter-spacing:.04em;margin:0 0 12px}a{color:#aae628}img{max-width:100%;border:1px solid #30342a}code{color:#96c8c4}</style></head><body>'
                   + "\n".join(out) + "</body></html>")
           open("build/site/index.html", "w").write(page)
@@ -84,10 +84,11 @@ jobs:
           fi
           if [ ! -f "$out/install/index.html" ]; then   # no release yet: say so, rather than a missing page
             mkdir -p "$out/install"
-            printf '%s\n' '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install MONODRONE</title><style>body{background:#0a0b09;color:#d6d2ba;font:17px/1.55 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:48px 16px}h1{color:#aae628;letter-spacing:.04em}a{color:#aae628}</style></head><body><h1>INSTALL MONODRONE</h1><p>The web installer appears here with the first release. Until then, see the <a href="https://github.com/monoeater/FM-1_Monodrone/releases">releases</a>, the <a href="../manual/">manual</a> or <a href="../emu/">try it in the browser</a>.</p></body></html>' > "$out/install/index.html"
+            printf '%s\n' '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install ALVA</title><style>body{background:#0a0b09;color:#d6d2ba;font:17px/1.55 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:48px 16px}h1{color:#aae628;letter-spacing:.04em}a{color:#aae628}</style></head><body><h1>INSTALL ALVA</h1><p>The web installer appears here with the first release. Until then, see the <a href="https://github.com/utopotronik/FM-1_Base_ALVA/releases">releases</a>, the <a href="../manual/">manual</a> or <a href="../emu/">try it in the browser</a>.</p></body></html>' > "$out/install/index.html"
           fi
           mkdir -p "$out/img"
           cp app/site/img/* "$out/img/"
+          cp app/site/samples.html "$out/samples.html"
           rm -rf "$out/manual" && cp -r docs/manual "$out/manual"
           cp docs/*.pdf "$out/"
           ls -R "$out" | head -40

@@ -164,6 +164,26 @@ static float hpf_r_x1 = 0.0f, hpf_r_y1 = 0.0f;
 static float lim_env = 1.0f;
 
 
+static uint8_t sx_state = 0, sx_slot = 0, sx_hi = 0;
+static uint32_t sx_pos = 0;
+int dr_sysex_byte(uint8_t b) {
+    if (b == 0xF0u) { sx_state = 1u; return 0; }
+    if (b == 0xF7u) { int done = (sx_state == 6u && sx_pos > 0u) ? (int)(sx_slot + 1u) : 0; sx_state = 0u; return done; }
+    if (b & 0x80u) { sx_state = 0u; return 0; }
+    if (sx_state == 1u) { sx_state = (b == 0x7Du) ? 2u : 0u; }
+    else if (sx_state == 2u) { sx_state = (b == 0x41u) ? 3u : 0u; }
+    else if (sx_state == 3u) { sx_state = (b == 0x4Cu) ? 4u : 0u; }
+    else if (sx_state == 4u) { if (b < 4u) { sx_slot = b; sx_pos = 0u; sx_state = 5u; } else sx_state = 0u; }
+    else if (sx_state == 5u) { sx_hi = b; sx_state = 6u; }
+    else if (sx_state == 6u) {
+        if (sx_pos < GRN_LEN) {
+            uint16_t u14 = ((uint16_t)(sx_hi & 0x7Fu) << 7) | (uint16_t)(b & 0x7Fu);
+            grn_bank[4u + sx_slot][sx_pos++] = (int16_t)(((int32_t)u14 - 8192) * 4);
+        }
+        sx_state = 5u;
+    }
+    return 0;
+}
 void dr_ext_note(uint8_t note, uint8_t vel) {
     if (vel == 0) return;
     uint8_t sc = dr_get_scale();

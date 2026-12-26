@@ -627,6 +627,15 @@ static void midi_poll(void)
     uint32_t pkt, guard = 64;
     int port;
     while (guard-- && plat_midi_in(&pkt, &port)) {
+        uint8_t cin = (uint8_t)(pkt & 0x0Fu);
+        if (cin == 0x04u || cin == 0x05u || cin == 0x06u || cin == 0x07u) {
+            uint32_t nb = (cin == 0x05u) ? 1u : (cin == 0x06u) ? 2u : 3u;
+            for (uint32_t bi = 0; bi < nb; bi++) {
+                int loaded = dr_sysex_byte((uint8_t)((pkt >> (8u + bi * 8u)) & 0xFFu));
+                if (loaded > 0) { char msg[12] = "B1 LOADED"; msg[1] = (char)('0' + loaded); app_say(msg, "BANK B"); ui.redraw = 1; }
+            }
+            continue;
+        }
         uint32_t st8 = (pkt >> 8) & 0xFFu, kind = st8 & 0xF0u, d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
         if (kind == 0x90u) midi_note(d1, d2);
         else if (kind == 0x80u) midi_note(d1, 0);

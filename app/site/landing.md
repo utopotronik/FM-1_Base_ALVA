@@ -6,3 +6,6 @@ Designed by **Utopotronik Industrial Acoustic Lab**, ALVA replaces traditional m
 
 - **Try it now:** [Launch ALVA Browser Emulator](emu/)
 - **Architecture:** 4 Frequency Bands (`1 SUB-BASS`, `2 CLICK-FX`, `3 GRANULAR`, `4 SINE-L/R`) with independent levels, instant mute, Quantum Freeze, and 16 non-volatile memory slots.
+
+
+- **[USB-C Bank B Sample Loader](samples.html):** carica 4 campioni WAV/MP3 negli slot utente B1-B4 via cavo USB-C.

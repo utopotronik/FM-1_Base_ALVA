@@ -59,5 +59,6 @@ void dr_panic(void);
 void dr_render(float *lr, uint32_t n);
 int dr_midi_pop(uint32_t *pkt);
 void dr_ext_note(uint8_t note, uint8_t vel);
+int dr_sysex_byte(uint8_t b);
 uint8_t dr_get_scale(void);
 const char *dr_scale_name(uint8_t idx);
