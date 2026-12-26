@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "MONODRONE"
+#define APP_NAME "ALVA"
 #define APP_SPLASH_RGB RGB(170, 230, 40)
 #define APP_SPLASH                       /* the first screen: the head and the name (app.c, the loading screen) */
 void app_splash(void);

@@ -1,8 +1,8 @@
 # MONODRONE's build settings (fm1-base's tools/build.py: ./build.sh)
-name = "monodrone"             # the build's files: monodrone.fwsc
+name = "alva"             # the build's files: monodrone.fwsc
 id_prefix = "FM-1_77"          # package identity: dev FM-1_7700, releases FM-1_77XXYYZZ (0.0.1: FM-1_77000001)
-usb_manufacturer = "MONODRONE"
-usb_product = "MONODRONE FM-1"
+usb_manufacturer = "UTOPOTRONIK"
+usb_product = "ALVA FM-1"
 ble = false                    # no radio: the RAM and the pool go to the drones
 usb_audio_in = true            # the output recordable over USB
 usb_audio_out = false
@@ -13,9 +13,9 @@ words = "words.tsv"
 font_sub = ["94=181"]          # the font draws ^ as the micro sign (scene 13, ^SIEVERT)
 # the site
 tagline = "drones for the end of the world"
-repo = "https://github.com/monoeater/FM-1_Monodrone"
-install = "https://monoeater.github.io/FM-1_Monodrone/install/"
-site = "https://monoeater.github.io/FM-1_Monodrone/"
+repo = "https://github.com/utopotronik/FM-1_Base_ALVA"
+install = "https://utopotronik.github.io/FM-1_Base_ALVA/install/"
+site = "https://utopotronik.github.io/FM-1_Base_ALVA/"
 licence = "MPL-2.0"
 author = "Michael"
 description = "Four layers of drone, each a latched chord of up to four voices on one of twelve engines, into one chain of dirt, filter, tape delay and reverb. No sequencer: you set things running, bend them live and move between sixteen scenes, each with its own animated 1-bit place. Twelve punch effects on the keys, eight macros that move many settings at once, MIDI in over USB and TRS, and the output recordable over USB."

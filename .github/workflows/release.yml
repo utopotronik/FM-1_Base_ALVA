@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: monodrone-release-${{ github.ref }}             # <- yours
+  group: alva-release-${{ github.ref }}             # <- yours
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: MONODRONE                                 # <- yours
+          TITLE: ALVA                                 # <- yours
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
@@ -65,7 +65,7 @@ jobs:
       tests-block: true
       build: |
         set -euo pipefail
-        pkg=monodrone
+        pkg=alva
         # the builder checks out without submodules: fm1-base (base/) and its felucca-bsp (base/bsp/), at the
         # commits this one links
         git submodule update --init --recursive
@@ -105,7 +105,7 @@ jobs:
         # <- yours: any other assets, into build/release-assets/
       test: |
         set -euo pipefail
-        pkg=monodrone
+        pkg=alva
         [ -f "app/build/$pkg.fwsc" ]
         git -C base apply --check ../tools/base_local.patch 2>/dev/null && git -C base apply ../tools/base_local.patch || true
         # <- yours: anything the tests need beside this repository, fetched at fixed commits
