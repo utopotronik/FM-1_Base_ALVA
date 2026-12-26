@@ -21,11 +21,68 @@ const uint8_t DR_PK_DEF[PU_N][4] = {
     {100, 50, 80, 10}, {64, 64, 64, 5}, {110, 90, 70, 15}, {80, 80, 60, 20}
 };
 
+#define MIDI_Q_SIZE 128u
+#define MIDI_Q_MASK (MIDI_Q_SIZE - 1u)
+static volatile uint32_t midi_q[MIDI_Q_SIZE];
+static volatile uint32_t midi_q_head = 0, midi_q_tail = 0;
+
+static inline void midi_push_raw(uint8_t cin, uint8_t st, uint8_t d1, uint8_t d2) {
+    uint32_t h = midi_q_head, nx = (h + 1u) & MIDI_Q_MASK;
+    if (nx == midi_q_tail) return;
+    midi_q[h] = (uint32_t)cin | ((uint32_t)st << 8) | ((uint32_t)(d1 & 0x7Fu) << 16) | ((uint32_t)(d2 & 0x7Fu) << 24);
+    midi_q_head = nx;
+}
+int dr_midi_pop(uint32_t *pkt) {
+    uint32_t t = midi_q_tail;
+    if (t == midi_q_head) return 0;
+    *pkt = midi_q[t]; midi_q_tail = (t + 1u) & MIDI_Q_MASK; return 1;
+}
+static inline void midi_send_note_on(uint8_t ch, uint8_t n, uint8_t v) { midi_push_raw(9u, (uint8_t)(0x90u | (ch & 15u)), n, v); }
+static inline void midi_send_note_off(uint8_t ch, uint8_t n) { midi_push_raw(8u, (uint8_t)(0x80u | (ch & 15u)), n, 0u); }
+static inline void midi_send_cc(uint8_t ch, uint8_t cc, uint8_t v) { midi_push_raw(11u, (uint8_t)(0xB0u | (ch & 15u)), cc, v); }
+static inline void midi_send_pb(uint8_t ch, int32_t pb) {
+    if (pb < 0) pb = 0; if (pb > 16383) pb = 16383;
+    midi_push_raw(14u, (uint8_t)(0xE0u | (ch & 15u)), (uint8_t)(pb & 127), (uint8_t)((pb >> 7) & 127));
+}
+
+#define MPE_VOICES 6
+static uint8_t mpe_ch_note[MPE_VOICES], mpe_rr = 0;
+static uint8_t last_note_ch1 = 0, last_note_ch2 = 0, last_note_ch3 = 0, last_drum_mask = 0;
+static uint8_t prev_cc_sub = 255, prev_cc_clk = 255, prev_cc_grn = 255;
+
+static void send_mpe_freq(float hz, uint8_t vel) {
+    if (hz < 20.0f) hz = 20.0f; if (hz > 12000.0f) hz = 12000.0f;
+    float mf = 69.0f + 12.0f * log2f(hz * (1.0f / 440.0f));
+    int32_t bn = (int32_t)floorf(mf + 0.5f);
+    if (bn < 0) bn = 0; if (bn > 127) bn = 127;
+    int32_t pb = 8192 + (int32_t)((mf - (float)bn) * (8192.0f / 48.0f));
+    uint8_t v = mpe_rr; mpe_rr = (uint8_t)((mpe_rr + 1u) % MPE_VOICES);
+    uint8_t ch = (uint8_t)(3u + v);
+    if (mpe_ch_note[v] > 0) midi_send_note_off(ch, mpe_ch_note[v]);
+    midi_send_pb(ch, pb);
+    midi_send_note_on(ch, (uint8_t)bn, vel);
+    mpe_ch_note[v] = (uint8_t)bn;
+}
+
+#define NUM_SCALES 5
+static const char *SCALE_NAMES[NUM_SCALES] = {"HARM", "SAKAMOTO", "JUST-INT", "BOHLEN-P", "SLENDRO"};
+static const float SCALE_RATIOS[NUM_SCALES][8] = {
+    {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f, 5.0f, 7.0f},
+    {1.0f, 1.0666667f, 1.3333333f, 1.5f, 1.8f, 2.0f, 2.6666667f, 3.0f},
+    {1.0f, 1.125f, 1.25f, 1.3333333f, 1.5f, 1.6666667f, 1.875f, 2.0f},
+    {1.0f, 1.08f, 1.1904762f, 1.2857143f, 1.4f, 1.5306122f, 1.6666667f, 1.8f},
+    {1.0f, 1.148698f, 1.319508f, 1.515717f, 1.741101f, 2.0f, 2.297397f, 2.639016f}
+};
+uint8_t dr_get_scale(void) {
+    uint8_t idx = (uint8_t)((dr_ctl.L[3].tune * NUM_SCALES) >> 7);
+    return idx >= NUM_SCALES ? NUM_SCALES - 1 : idx;
+}
+const char *dr_scale_name(uint8_t idx) { return SCALE_NAMES[idx >= NUM_SCALES ? 0 : idx]; }
 static uint32_t q_lfsr = 0xA17A2026u;
 static uint32_t q_pool = 0x55AA33CCu;
 static uint8_t q_bit_buf = 0;
 static uint8_t q_bit_cnt = 0;
-static uint8_t markov_state = 0;
+static uint8_t markov_state = 0, saka_deg = 0, saka_oct = 2;
 
 static inline void quantum_harvest(float audio_noise, uint32_t jitter_seed) {
     union { float f; uint32_t u; } conv;
@@ -93,7 +150,7 @@ static float sub_ph = 0.0f, sub_env = 0.0f, sub_atk = 0.0f;
 static float clk_env = 0.0f, clk_hp = 0.0f, clk_prev = 0.0f;
 static float crush_hold = 0.0f;
 static uint32_t crush_cnt = 0;
-static float sin_ph_l = 0.0f, sin_ph_r = 0.0f, sin_env = 0.0f;
+static float sin_ph_l = 0.0f, sin_ph_r = 0.0f, sin_ph_2 = 0.0f, sin_env = 0.0f, sin_cur_hz = 110.0f;
 
 static float ms_timer = 0.0f;
 static uint8_t seq_step = 0;
@@ -106,8 +163,17 @@ static float hpf_l_x1 = 0.0f, hpf_l_y1 = 0.0f;
 static float hpf_r_x1 = 0.0f, hpf_r_y1 = 0.0f;
 static float lim_env = 1.0f;
 
-static const float HARM_RATIOS[8] = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f, 5.0f, 7.0f};
 
+void dr_ext_note(uint8_t note, uint8_t vel) {
+    if (vel == 0) return;
+    uint8_t sc = dr_get_scale();
+    float root = 24.0f + (dr_ctl.L[0].p[0] * (1.0f / 127.0f)) * 56.0f;
+    int32_t oct = ((int32_t)note / 12) - 3; if (oct < 0) oct = 0; if (oct > 4) oct = 4;
+    float hz = (sc == 0) ? (440.0f * powf(2.0f, ((float)note - 69.0f) * (1.0f / 12.0f))) : (root * SCALE_RATIOS[sc][note & 7u] * (float)(1u << oct));
+    if (hz > 4000.0f) hz *= 0.5f;
+    sin_cur_hz = hz; sin_env = 0.35f + (float)vel * (0.65f / 127.0f);
+    send_mpe_freq(hz, vel);
+}
 float dr_punch_fade(uint8_t b) {
     float x = (float)b * (1.0f / 127.0f);
     return 10.0f * x * x;
@@ -137,7 +203,7 @@ void dr_defaults(dr_ctl_t *c) {
     c->L[0].on = 1; c->L[0].p[0] = 35; c->L[0].p[1] = 65; c->L[0].p[2] = 40; c->L[0].p[3] = 108;
     c->L[1].on = 1; c->L[1].p[0] = 95; c->L[1].p[1] = 25; c->L[1].p[2] = 45; c->L[1].p[3] = 100;
     c->L[2].on = 1; c->L[2].p[0] = 0;  c->L[2].p[1] = 50; c->L[2].p[2] = 75; c->L[2].p[3] = 92;
-    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88;
+    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88; c->L[3].tune = 32;
     c->fx[FX_TONE] = 35;
     c->fx[FX_TIME] = 48;
     c->fx[FX_FDBK] = 62;
@@ -158,7 +224,7 @@ void dr_panic(void) {
     memset(grains, 0, sizeof(grains));
     memset(dly_buf_l, 0, sizeof(dly_buf_l));
     memset(dly_buf_r, 0, sizeof(dly_buf_r));
-    memset(fdn_buf, 0, sizeof(fdn_buf));
+    memset(fdn_buf, 0, sizeof(fdn_buf)); for(uint8_t ch=0;ch<16;ch++) midi_send_cc(ch,123u,0u); memset(mpe_ch_note,0,sizeof(mpe_ch_note)); last_note_ch1=last_note_ch2=last_note_ch3=last_drum_mask=0;
 }
 
 void dr_init(void) {
@@ -201,6 +267,7 @@ void dr_render(float *lr, uint32_t n) {
     float grn_size_ms    = 6.0f + (dr_ctl.L[2].swell * (1.0f / 127.0f)) * 114.0f;
     float grn_pitch      = 0.5f + (dr_ctl.L[2].drift * (1.0f / 127.0f)) * 1.5f;
     float lvl2 = on2 ? (dr_ctl.L[2].p[3] * (1.0f / 127.0f)) : 0.0f;
+    uint8_t scale_idx = dr_get_scale();
     uint8_t harm_idx = (uint8_t)((dr_ctl.L[3].p[0] * 8) >> 7);
     if (harm_idx > 7) harm_idx = 7;
     float phase_offset_ms = (dr_ctl.L[3].p[1] * (1.0f / 127.0f)) * 14.0f;
@@ -210,7 +277,9 @@ void dr_render(float *lr, uint32_t n) {
     uint8_t capture = dr_ctl.capture;
     float root_hz = 24.0f + p0_0 * 56.0f;
     float sub_decay = 0.9985f + powf(p0_1, 0.45f) * 0.001485f;
-    float sin_hz = root_hz * HARM_RATIOS[harm_idx];
+    if (dr_ctl.L[0].p[2] != prev_cc_sub) { prev_cc_sub = dr_ctl.L[0].p[2]; midi_send_cc(0u, 1u, prev_cc_sub); }
+    if (dr_ctl.L[1].p[2] != prev_cc_clk) { prev_cc_clk = dr_ctl.L[1].p[2]; midi_send_cc(1u, 12u, prev_cc_clk); }
+    if (dr_ctl.L[2].p[1] != prev_cc_grn) { prev_cc_grn = dr_ctl.L[2].p[1]; midi_send_cc(2u, 14u, prev_cc_grn); }
     float step_ms = 50.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 200.0f;
     float samples_per_step = step_ms * 0.001f * SR;
     uint8_t dly_mode = (uint8_t)(dr_ctl.fx[FX_TONE] >> 5);
@@ -248,16 +317,21 @@ void dr_render(float *lr, uint32_t n) {
                 t0 = euclid_hit(seq_step, 16, 4, 0) && (markov_state != 0 || quantum_randf() < 0.4f);
                 t1 = euclid_hit(seq_step, 16, hits_clk, 1) && (markov_state == 2 || quantum_randf() < tension);
                 t2 = euclid_hit(seq_step, 12, 3, 2) && (markov_state == 3 || quantum_randf() < 0.35f);
-                t3 = (seq_step == 0 || (seq_step == 8 && tension > 0.5f));
+                t3 = (scale_idx == 0) ? (seq_step == 0 || (seq_step == 8 && tension > 0.5f)) : (euclid_hit(seq_step, 16, (uint8_t)(2 + tension * 6.0f), 3) && (quantum_randf() < (0.45f + tension * 0.5f)));
                 frozen_pattern[0][seq_step] = t0;
                 frozen_pattern[1][seq_step] = t1;
                 frozen_pattern[2][seq_step] = t2;
 frozen_pattern[3][seq_step] = t3;
 }
-if (t0 && lvl0 > 0.01f) { sub_env = 1.0f; sub_atk = 0.0f; }
-if (t1 && lvl1 > 0.01f) { clk_env = 1.0f; dr_events++; }
-if (t2 && lvl2 > 0.01f) { grn_spawn_timer = 0.0f; }
-if (t3 && lvl3 > 0.01f) { sin_env = 1.0f; }
+if (last_drum_mask & 1u) midi_send_note_off(9u, 36u);
+if (last_drum_mask & 2u) midi_send_note_off(9u, 38u);
+if (last_drum_mask & 4u) midi_send_note_off(9u, 42u);
+if (last_drum_mask & 8u) midi_send_note_off(9u, 39u);
+last_drum_mask = 0;
+if (t0 && lvl0 > 0.01f) { sub_env = 1.0f; sub_atk = 0.0f; if (last_note_ch1) midi_send_note_off(0u, last_note_ch1); int32_t n1 = (int32_t)floorf(69.0f + 12.0f * log2f(root_hz / 440.0f) + 0.5f); if (n1 < 24) n1 = 24; if (n1 > 60) n1 = 60; last_note_ch1 = (uint8_t)n1; midi_send_note_on(0u, last_note_ch1, (uint8_t)(lvl0 * 127.0f)); midi_send_note_on(9u, 36u, (uint8_t)(lvl0 * 120.0f)); last_drum_mask |= 1u; }
+if (t1 && lvl1 > 0.01f) { clk_env = 1.0f; dr_events++; if (last_note_ch2) midi_send_note_off(1u, last_note_ch2); last_note_ch2 = (uint8_t)(60u + (seq_step & 7u)); midi_send_note_on(1u, last_note_ch2, (uint8_t)(lvl1 * 127.0f)); uint8_t dn = (seq_step & 3u) == 2u ? 38u : 42u; midi_send_note_on(9u, dn, (uint8_t)(lvl1 * 115.0f)); last_drum_mask |= (dn == 38u) ? 2u : 4u; }
+if (t2 && lvl2 > 0.01f) { grn_spawn_timer = 0.0f; if (last_note_ch3) midi_send_note_off(2u, last_note_ch3); last_note_ch3 = (uint8_t)(48u + grn_slot * 3u + (seq_step & 3u)); midi_send_note_on(2u, last_note_ch3, (uint8_t)(lvl2 * 120.0f)); midi_send_note_on(9u, 39u, (uint8_t)(lvl2 * 105.0f)); last_drum_mask |= 8u; }
+if (t3 && lvl3 > 0.01f) { sin_env = 1.0f; if (scale_idx == 0) { saka_deg = harm_idx; saka_oct = 2u; } else { float mr = quantum_randf(); if (mr < 0.35f) saka_deg = (uint8_t)((saka_deg + 1u) & 7u); else if (mr < 0.65f) saka_deg = (uint8_t)((saka_deg + 7u) & 7u); else if (mr < 0.85f) saka_deg = (uint8_t)((saka_deg + 2u) & 7u); else saka_deg = harm_idx; saka_oct = (quantum_randf() < (0.25f + tension * 0.35f)) ? (uint8_t)(2u + ((uint8_t)(quantum_randf() * 3.0f))) : 2u; } float om = (scale_idx == 3) ? powf(3.0f, (float)(saka_oct - 1)) : (float)(1u << saka_oct); sin_cur_hz = root_hz * SCALE_RATIOS[scale_idx][saka_deg] * om; if (sin_cur_hz > 3500.0f) sin_cur_hz *= 0.5f; send_mpe_freq(sin_cur_hz, (uint8_t)(lvl3 * 122.0f)); }
 }
 sub_ph += root_hz * INV_SR;
 if (sub_ph >= 1.0f) sub_ph -= 1.0f;
@@ -319,14 +393,14 @@ if (grains[g].phase >= 1.0f) grains[g].active = 0;
 }
 s_grn_l *= lvl2 * 0.9f;
 s_grn_r *= lvl2 * 0.9f;
-sin_ph_l += sin_hz * INV_SR;
-if (sin_ph_l >= 1.0f) sin_ph_l -= 1.0f;
-float phase_shift = (phase_offset_ms * 0.001f) * sin_hz;
-float ph_r = sin_ph_l + phase_shift;
-ph_r -= floorf(ph_r);
-float s_sin_l = sinf(TWO_PI * sin_ph_l) * sin_env * lvl3 * 0.45f;
-float s_sin_r = sinf(TWO_PI * ph_r)     * sin_env * lvl3 * 0.45f;
-sin_env *= 0.99985f;
+sin_ph_l += sin_cur_hz * INV_SR; if (sin_ph_l >= 1.0f) sin_ph_l -= 1.0f;
+sin_ph_2 += (sin_cur_hz * 2.0f) * INV_SR; if (sin_ph_2 >= 1.0f) sin_ph_2 -= 1.0f;
+float phase_shift = (phase_offset_ms * 0.001f) * sin_cur_hz;
+float ph_r = sin_ph_l + phase_shift; ph_r -= floorf(ph_r);
+float bell_wave = (scale_idx > 0) ? (sinf(TWO_PI * sin_ph_2) * 0.28f * sin_env * sin_env) : 0.0f;
+float s_sin_l = (sinf(TWO_PI * sin_ph_l) + bell_wave) * sin_env * lvl3 * 0.45f;
+float s_sin_r = (sinf(TWO_PI * ph_r) + bell_wave) * sin_env * lvl3 * 0.45f;
+sin_env *= (scale_idx > 0) ? 0.99991f : 0.99985f;
 float wet_in_l = s_clk + s_grn_l + s_sin_l;
 float wet_in_r = s_clk + s_grn_r + s_sin_r;
 tape_wow_ph += 0.35f * INV_SR;
