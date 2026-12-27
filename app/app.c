@@ -1017,11 +1017,24 @@ static void draw_land(void)
             uint16_t col = (wx >= x_st && wx <= x_en) ? K_BONE : K_ASH;
             cv_rect(wx, (LH / 2) - h / 2, 1, h, col);
         }
+        int32_t g_w = 4 + (int32_t)C->L[2].swell * 38 / 127;
+        int32_t gx0 = x_ps - g_w / 2; if (gx0 < 0) gx0 = 0; if (gx0 + g_w > 240) gx0 = 240 - g_w;
+        cv_rect(gx0, 4, g_w, LH - 8, K_LINE);
+        cv_rect(gx0, 4, g_w, 2, K_RUST);
+        cv_rect(gx0, LH - 6, g_w, 2, K_RUST);
         cv_rect(x_st, 2, 2, LH - 4, K_BONE);
+        cv_rect(x_st, 2, 6, 4, K_BONE);
         cv_rect(x_en, 2, 2, LH - 4, K_BONE);
+        cv_rect(x_en - 4, LH - 6, 6, 4, K_BONE);
         cv_rect(x_ps, 0, 2, LH, K_RUST);
         cv_rect(3, 3, 52, 13, K_RUST);
         cv_text(6, 4, &FONT_T, SLOT_NAMES[sl], K_BONE);
+        char ginfo[24];
+        ginfo[0] = 0; text_cat(ginfo, "SZ:");
+        char nb[8]; int_text(6 + (int32_t)C->L[2].swell * 114 / 127, nb); text_cat(ginfo, nb);
+        text_cat(ginfo, "ms PT:");
+        int_text(50 + (int32_t)C->L[2].drift * 150 / 127, nb); text_cat(ginfo, nb); text_cat(ginfo, "%");
+        cv_text(132, 4, &FONT_T, ginfo, K_BONE);
     } else {
     int32_t prev_y = LH / 2;
     for (int32_t i = 0; i < 64; i++) {
