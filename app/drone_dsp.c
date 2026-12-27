@@ -2,6 +2,9 @@
  * ALVA DSP Engine - Utopotronik Industrial Audio Systems */
 #include "drone_dsp.h"
 #include <stdint.h>
+#if defined(__EMSCRIPTEN__) || defined(PLAT_HOST)
+#include <math.h>
+#else
 static inline float alva_fabsf(float x) { return x < 0.0f ? -x : x; }
 static inline float alva_floorf(float x) { int32_t i = (int32_t)x; return (float)(x < (float)i ? i - 1 : i); }
 static inline float alva_sinf(float x) {
@@ -28,6 +31,7 @@ static inline float alva_powf(float a, float b) { return alva_expf(b * alva_log2
 #define expf alva_expf
 #define log2f alva_log2f
 #define powf alva_powf
+#endif
 #include <string.h>
 
 #define SR 44100.0f
