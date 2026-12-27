@@ -1,7 +1,33 @@
 /* SPDX-License-Identifier: MPL-2.0
  * ALVA DSP Engine - Utopotronik Industrial Audio Systems */
 #include "drone_dsp.h"
-#include <math.h>
+#include <stdint.h>
+static inline float alva_fabsf(float x) { return x < 0.0f ? -x : x; }
+static inline float alva_floorf(float x) { int32_t i = (int32_t)x; return (float)(x < (float)i ? i - 1 : i); }
+static inline float alva_sinf(float x) {
+    x -= 6.2831853f * alva_floorf((x + 3.14159265f) * 0.15915494f);
+    float y = 1.27323954f * x - 0.405284735f * x * alva_fabsf(x);
+    return 0.225f * (y * alva_fabsf(y) - y) + y;
+}
+static inline float alva_cosf(float x) { return alva_sinf(x + 1.5707963f); }
+static inline float alva_expf(float x) {
+    if (x < -12.0f) return 0.0f; if (x > 12.0f) x = 12.0f;
+    union { float f; int32_t i; } u; u.i = (int32_t)(12102203.0f * x + 1064866805.0f); return u.f;
+}
+static inline float alva_log2f(float x) {
+    if (x <= 1e-6f) return -20.0f;
+    union { float f; uint32_t i; } u = { x };
+    float y = (float)(u.i & 0x7FFFFFu) * 1.1920929e-7f;
+    return (float)((int32_t)(u.i >> 23) - 127) + y - 0.34657359f * y * (y - 1.0f);
+}
+static inline float alva_powf(float a, float b) { return alva_expf(b * alva_log2f(a) * 0.69314718f); }
+#define fabsf alva_fabsf
+#define floorf alva_floorf
+#define sinf alva_sinf
+#define cosf alva_cosf
+#define expf alva_expf
+#define log2f alva_log2f
+#define powf alva_powf
 #include <string.h>
 
 #define SR 44100.0f
@@ -146,7 +172,7 @@ static float fdn_buf[FDN_LINES][FDN_MAX];
 static uint16_t fdn_pos[FDN_LINES];
 static float fdn_lp[FDN_LINES];
 
-static float sub_ph = 0.0f, sub_env = 0.0f, sub_atk = 0.0f;
+static float sub_ph = 0.0f, sub_env = 0.0f, sub_atk = 0.0f, sub_punch_env = 0.0f;
 static float clk_env = 0.0f, clk_hp = 0.0f, clk_prev = 0.0f;
 static float crush_hold = 0.0f;
 static uint32_t crush_cnt = 0;
@@ -295,12 +321,12 @@ void dr_render(float *lr, uint32_t n) {
     float tension = (dr_ctl.glob[GL_UNREST] > dr_ctl.macro[MC_UNREST] ? dr_ctl.glob[GL_UNREST] : dr_ctl.macro[MC_UNREST]) * (1.0f / 127.0f);
     uint8_t freeze = dr_ctl.freeze;
     uint8_t capture = dr_ctl.capture;
-    float root_hz = 24.0f + p0_0 * 56.0f;
+    float root_hz = 24.0f + p0_0 * 44.0f;
     float sub_decay = 0.9985f + powf(p0_1, 0.45f) * 0.001485f;
     if (dr_ctl.L[0].p[2] != prev_cc_sub) { prev_cc_sub = dr_ctl.L[0].p[2]; midi_send_cc(0u, 1u, prev_cc_sub); }
     if (dr_ctl.L[1].p[2] != prev_cc_clk) { prev_cc_clk = dr_ctl.L[1].p[2]; midi_send_cc(1u, 12u, prev_cc_clk); }
     if (dr_ctl.L[2].p[1] != prev_cc_grn) { prev_cc_grn = dr_ctl.L[2].p[1]; midi_send_cc(2u, 14u, prev_cc_grn); }
-    float step_ms = 50.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 200.0f;
+    float step_ms = 85.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 540.0f;
     float samples_per_step = step_ms * 0.001f * SR;
     uint8_t dly_mode = (uint8_t)(dr_ctl.fx[FX_TONE] >> 5);
     float dly_norm = dr_ctl.fx[FX_TIME] * (1.0f / 127.0f);
@@ -334,7 +360,7 @@ void dr_render(float *lr, uint32_t n) {
                 else if (r < (0.85f + tension * 0.12f)) markov_state = 2;
                 else markov_state = 3;
                 uint8_t hits_clk = (uint8_t)(2 + tension * 10.0f);
-                t0 = euclid_hit(seq_step, 16, 4, 0) && (markov_state != 0 || quantum_randf() < 0.4f);
+                uint8_t sub_hits = (tension > 0.65f) ? 2u : 1u; t0 = euclid_hit(seq_step, 16, sub_hits, (uint8_t)(markov_state * 3u)) && (quantum_randf() < (0.28f + tension * 0.42f));
                 t1 = euclid_hit(seq_step, 16, hits_clk, 1) && (markov_state == 2 || quantum_randf() < tension);
                 t2 = euclid_hit(seq_step, 12, 3, 2) && (markov_state == 3 || quantum_randf() < 0.35f);
                 t3 = (scale_idx == 0) ? (seq_step == 0 || (seq_step == 8 && tension > 0.5f)) : (euclid_hit(seq_step, 16, (uint8_t)(2 + tension * 6.0f), 3) && (quantum_randf() < (0.45f + tension * 0.5f)));
@@ -348,18 +374,12 @@ if (last_drum_mask & 2u) midi_send_note_off(9u, 38u);
 if (last_drum_mask & 4u) midi_send_note_off(9u, 42u);
 if (last_drum_mask & 8u) midi_send_note_off(9u, 39u);
 last_drum_mask = 0;
-if (t0 && lvl0 > 0.01f) { sub_env = 1.0f; sub_atk = 0.0f; if (last_note_ch1) midi_send_note_off(0u, last_note_ch1); int32_t n1 = (int32_t)floorf(69.0f + 12.0f * log2f(root_hz / 440.0f) + 0.5f); if (n1 < 24) n1 = 24; if (n1 > 60) n1 = 60; last_note_ch1 = (uint8_t)n1; midi_send_note_on(0u, last_note_ch1, (uint8_t)(lvl0 * 127.0f)); midi_send_note_on(9u, 36u, (uint8_t)(lvl0 * 120.0f)); last_drum_mask |= 1u; }
+if (t0 && lvl0 > 0.01f) { sub_env = 1.0f; sub_atk = 0.0f; sub_punch_env = 1.0f; if (last_note_ch1) midi_send_note_off(0u, last_note_ch1); int32_t n1 = (int32_t)floorf(69.0f + 12.0f * log2f(root_hz / 440.0f) + 0.5f); if (n1 < 24) n1 = 24; if (n1 > 60) n1 = 60; last_note_ch1 = (uint8_t)n1; midi_send_note_on(0u, last_note_ch1, (uint8_t)(lvl0 * 127.0f)); midi_send_note_on(9u, 36u, (uint8_t)(lvl0 * 120.0f)); last_drum_mask |= 1u; }
 if (t1 && lvl1 > 0.01f) { clk_env = 1.0f; dr_events++; if (last_note_ch2) midi_send_note_off(1u, last_note_ch2); last_note_ch2 = (uint8_t)(60u + (seq_step & 7u)); midi_send_note_on(1u, last_note_ch2, (uint8_t)(lvl1 * 127.0f)); uint8_t dn = (seq_step & 3u) == 2u ? 38u : 42u; midi_send_note_on(9u, dn, (uint8_t)(lvl1 * 115.0f)); last_drum_mask |= (dn == 38u) ? 2u : 4u; }
 if (t2 && lvl2 > 0.01f) { grn_spawn_timer = 0.0f; if (last_note_ch3) midi_send_note_off(2u, last_note_ch3); last_note_ch3 = (uint8_t)(48u + grn_slot * 3u + (seq_step & 3u)); midi_send_note_on(2u, last_note_ch3, (uint8_t)(lvl2 * 120.0f)); midi_send_note_on(9u, 39u, (uint8_t)(lvl2 * 105.0f)); last_drum_mask |= 8u; }
 if (t3 && lvl3 > 0.01f) { sin_env = 1.0f; if (scale_idx == 0) { saka_deg = harm_idx; saka_oct = 2u; } else { float mr = quantum_randf(); if (mr < 0.35f) saka_deg = (uint8_t)((saka_deg + 1u) & 7u); else if (mr < 0.65f) saka_deg = (uint8_t)((saka_deg + 7u) & 7u); else if (mr < 0.85f) saka_deg = (uint8_t)((saka_deg + 2u) & 7u); else saka_deg = harm_idx; saka_oct = (quantum_randf() < (0.25f + tension * 0.35f)) ? (uint8_t)(2u + ((uint8_t)(quantum_randf() * 3.0f))) : 2u; } float om = (scale_idx == 3) ? powf(3.0f, (float)(saka_oct - 1)) : (float)(1u << saka_oct); sin_cur_hz = root_hz * SCALE_RATIOS[scale_idx][saka_deg] * om; if (sin_cur_hz > 3500.0f) sin_cur_hz *= 0.5f; send_mpe_freq(sin_cur_hz, (uint8_t)(lvl3 * 122.0f)); }
 }
-sub_ph += root_hz * INV_SR;
-if (sub_ph >= 1.0f) sub_ph -= 1.0f;
-if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0025f * SR));
-if (sub_atk > 1.0f) sub_atk = 1.0f;
-float s_sub = sinf(TWO_PI * sub_ph) * sub_env * sub_atk;
-s_sub = fast_tanh(s_sub * (1.35f + p0_2 * 2.4f)) * lvl0 * 1.15f;
-sub_env *= sub_decay;
+float inst_sub_hz = root_hz * (1.0f + 2.4f * sub_punch_env * sub_punch_env); sub_ph += inst_sub_hz * INV_SR; if (sub_ph >= 1.0f) sub_ph -= 1.0f; sub_punch_env *= 0.9972f; if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0018f * SR)); if (sub_atk > 1.0f) sub_atk = 1.0f; float raw_sub = sinf(TWO_PI * sub_ph) + 0.22f * sinf(TWO_PI * sub_ph * 2.0f) * sub_punch_env; float s_sub = fast_tanh(raw_sub * sub_env * sub_atk * (1.85f + p0_2 * 3.2f)) * lvl0 * 1.45f; sub_env *= sub_decay;
 float noise_raw = (quantum_randf() * 2.0f - 1.0f);
 float hp = noise_raw - clk_prev + 0.88f * clk_hp;
 clk_prev = noise_raw;
@@ -475,9 +495,9 @@ bass_mono_lp += 0.0155f * (mid - bass_mono_lp);
 float mid_hi = mid - bass_mono_lp;
 out_l = bass_mono_lp + mid_hi + side;
 out_r = bass_mono_lp + mid_hi - side;
-float y_l = 0.9972f * (hpf_l_y1 + out_l - hpf_l_x1);
+float y_l = 0.9986f * (hpf_l_y1 + out_l - hpf_l_x1);
 hpf_l_x1 = out_l; hpf_l_y1 = y_l;
-float y_r = 0.9972f * (hpf_r_y1 + out_r - hpf_r_x1);
+float y_r = 0.9986f * (hpf_r_y1 + out_r - hpf_r_x1);
 hpf_r_x1 = out_r; hpf_r_y1 = y_r;
 y_l = fast_tanh(y_l * 1.12f);
 y_r = fast_tanh(y_r * 1.12f);
