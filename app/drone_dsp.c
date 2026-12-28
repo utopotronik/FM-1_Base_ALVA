@@ -42,7 +42,8 @@ volatile dr_ctl_t dr_ctl;
 volatile uint8_t dr_meter[DR_LAYERS + 1];
 volatile int8_t dr_scope[64];
 volatile uint32_t dr_events = 0;
-volatile int8_t dr_grn_wave[120];
+volatile int8_t dr_grn_wave[240];
+volatile uint8_t dr_grn_grains[12];
 volatile uint8_t dr_grn_cursor[3];
 
 const uint8_t DR_PK_DEF[PU_N][4] = {
