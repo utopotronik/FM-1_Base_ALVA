@@ -50,7 +50,8 @@ float dr_punch_fade(uint8_t b);
 extern volatile uint8_t dr_meter[DR_LAYERS + 1];
 extern volatile int8_t dr_scope[64];
 extern volatile uint32_t dr_events;
-extern volatile int8_t dr_grn_wave[120];
+extern volatile int8_t dr_grn_wave[240];
+extern volatile uint8_t dr_grn_grains[12];
 extern volatile uint8_t dr_grn_cursor[3];
 
 void dr_defaults(dr_ctl_t *c);
