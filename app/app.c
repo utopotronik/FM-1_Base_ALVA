@@ -396,8 +396,8 @@ static uint8_t *knob_ref(uint32_t page, uint32_t k)
 {
     dr_layer_t *l = &C->L[cur()];
     switch (page) {
-    case PG_LAYER: return &l->p[k];
-    case PG_SHAPE: return k == 0 ? &l->tune : k == 1 ? &l->glide : k == 2 ? &l->swell : &l->drift;
+    case PG_LAYER: if (ui.sel == 2u) return k == 0 ? &l->tune : k == 1 ? &l->glide : k == 2 ? &l->p[1] : &l->p[2]; return &l->p[k];
+    case PG_SHAPE: if (ui.sel == 2u) return k == 0 ? &l->pan : k == 1 ? &l->push : k == 2 ? &l->swell : &l->drift; return k == 0 ? &l->tune : k == 1 ? &l->glide : k == 2 ? &l->swell : &l->drift;
     case PG_MIX: return &C->L[k].p[3];
     case PG_PAN: return &C->L[k].pan;
     case PG_DIRT: case PG_FILTER: case PG_DELAY: case PG_REVERB: return &C->fx[(page - PG_DIRT) * 4u + k];
@@ -413,6 +413,8 @@ static uint8_t *knob_ref(uint32_t page, uint32_t k)
 }
 static const char *knob_label(uint32_t page, uint32_t k)
 {
+    if (page == PG_LAYER && ui.sel == 2u) { static const char *const GK1[4] = {"START", "END", "GRAIN MS", "DENSITY"}; return GK1[k]; }
+    if (page == PG_SHAPE && ui.sel == 2u) { static const char *const GK2[4] = {"TEXTURE", "SCATTER", "DRIFT", "EVOLVE"}; return GK2[k]; }
     if (page == PG_LAYER && k < 3u) return ENG_K[C->L[cur()].engine][k];
     if (page == PG_PUNCH) return k < 4u && ui.pedit ? PUNCH_K[ui.pedit - 1u][k] : 0;
     return PAGE_K[page][k];

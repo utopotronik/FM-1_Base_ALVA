@@ -161,7 +161,7 @@ typedef struct {
     uint8_t active;
 } grain_t;
 static grain_t grains[MAX_GRAINS];
-static float grn_spawn_timer = 0.0f;
+static float grn_spawn_timer = 0.0f, grn_scan_ph = 0.0f;
 
 #define DLY_MAX 44100
 static int16_t dly_buf_l[DLY_MAX];
@@ -314,8 +314,7 @@ void dr_render(float *lr, uint32_t n) {
     float lvl1 = on1 ? (dr_ctl.L[1].p[3] * (1.0f / 127.0f)) : 0.0f;
     uint8_t grn_slot = (uint8_t)((dr_ctl.L[2].p[0] * GRN_SLOTS) >> 7);
     if (grn_slot >= GRN_SLOTS) grn_slot = GRN_SLOTS - 1;
-    float grn_pos_norm = dr_ctl.L[2].p[1] * (1.0f / 127.0f);
-    float grn_dens_norm = dr_ctl.L[2].p[2] * (1.0f / 127.0f);
+    float grn_size_ms = 20.0f + (dr_ctl.L[2].p[1] * (1.0f / 127.0f)) * 430.0f; float grn_dens_norm = dr_ctl.L[2].p[2] * (1.0f / 127.0f); float grn_tex_norm = dr_ctl.L[2].pan * (1.0f / 127.0f); float grn_scat_norm = dr_ctl.L[2].push * (1.0f / 127.0f); float grn_drift_norm = dr_ctl.L[2].swell * (1.0f / 127.0f); float grn_evol_norm = dr_ctl.L[2].drift * (1.0f / 127.0f);
     float grn_start_norm = (dr_ctl.L[2].tune < 64 ? (64 - dr_ctl.L[2].tune) : 0) * (1.0f / 64.0f) * 0.85f;
     float grn_end_norm   = 0.15f + (dr_ctl.L[2].glide * (1.0f / 127.0f)) * 0.85f;
     if (grn_end_norm <= grn_start_norm + 0.08f) grn_end_norm = grn_start_norm + 0.08f;
@@ -404,28 +403,40 @@ crush_hold = floorf(s_clk * crush_scale) / crush_scale;
 s_clk = crush_hold;
 }
 s_clk *= lvl1 * 0.75f;
-float grain_rate = 4.0f + grn_dens_norm * 45.0f;
-grn_spawn_timer -= grain_rate * INV_SR;
-if (grn_spawn_timer <= 0.0f && lvl2 > 0.01f) {
-grn_spawn_timer += 1.0f;
-for (uint32_t g = 0; g < MAX_GRAINS; g++) {
-if (!grains[g].active) {
-float g_ms = 12.0f + (1.0f - grn_dens_norm * 0.5f) * 85.0f;
-float g_samps = g_ms * 0.001f * SR;
-float jitter = (quantum_randf() - 0.5f) * 0.18f * (float)GRN_LEN;
-float start = grn_pos_norm * (float)(GRN_LEN - 256) + jitter;
-if (start < 0.0f) start = 0.0f;
-if (start > (float)(GRN_LEN - 128)) start = (float)(GRN_LEN - 128);
-grains[g].pos = start;
-grains[g].inc = 1.0f;
-grains[g].phase = 0.0f;
-grains[g].phase_inc = 1.0f / g_samps;
-grains[g].pan = quantum_randf();
-grains[g].active = 1;
-break;
-}
-}
-}
+float scan_hz = 0.05f + grn_drift_norm * 1.15f;
+        grn_scan_ph += scan_hz * INV_SR;
+        if (grn_scan_ph >= 2.0f) grn_scan_ph -= 2.0f;
+        float tri_pos = grn_scan_ph <= 1.0f ? grn_scan_ph : (2.0f - grn_scan_ph);
+        float span = grn_end_norm - grn_start_norm;
+        float head_norm = grn_start_norm + tri_pos * span;
+        uint32_t max_act = 1u + (uint32_t)(grn_dens_norm * 11.0f);
+        float grain_rate = 2.0f + grn_dens_norm * 18.0f;
+        grn_spawn_timer -= grain_rate * INV_SR;
+        if (grn_spawn_timer <= 0.0f && lvl2 > 0.01f) {
+            grn_spawn_timer += 1.0f;
+            uint32_t act = 0;
+            for (uint32_t g = 0; g < MAX_GRAINS; g++) if (grains[g].active) act++;
+            if (act < max_act) {
+                for (uint32_t g = 0; g < MAX_GRAINS; g++) {
+                    if (!grains[g].active) {
+                        float g_samps = grn_size_ms * 0.001f * SR;
+                        float jitter = (quantum_randf() - 0.5f) * grn_scat_norm * span;
+                        float pos_n = head_norm + jitter;
+                        if (pos_n < grn_start_norm) pos_n = grn_start_norm;
+                        if (pos_n > grn_end_norm) pos_n = grn_end_norm;
+                        float pit = 1.0f + (quantum_randf() - 0.5f) * grn_evol_norm * 0.85f;
+                        if (grn_evol_norm > 0.65f && quantum_randf() < 0.25f) pit *= 0.5f;
+                        grains[g].pos = pos_n * (float)(GRN_LEN - 64);
+                        grains[g].inc = pit * (0.25f + grn_tex_norm * 0.65f);
+                        grains[g].phase = 0.0f;
+                        grains[g].phase_inc = 1.0f / g_samps;
+                        grains[g].pan = 0.5f + (quantum_randf() - 0.5f) * (0.3f + grn_scat_norm * 0.7f);
+                        grains[g].active = 1;
+                        break;
+                    }
+                }
+            }
+        }
 float s_grn_l = 0.0f, s_grn_r = 0.0f;
 for (uint32_t g = 0; g < MAX_GRAINS; g++) {
 if (grains[g].active) {
@@ -550,7 +561,7 @@ dr_meter[4] = (uint8_t)(pk_tot * 255.0f);
     }
     dr_grn_cursor[0] = (uint8_t)(grn_start_norm * 239.0f);
     dr_grn_cursor[1] = (uint8_t)(grn_end_norm * 239.0f);
-    float hp = grn_start_norm + grn_pos_norm * (grn_end_norm - grn_start_norm);
+    float tri_v = grn_scan_ph <= 1.0f ? grn_scan_ph : (2.0f - grn_scan_ph); float hp = grn_start_norm + tri_v * (grn_end_norm - grn_start_norm);
     if (hp < 0.0f) hp = 0.0f; if (hp > 1.0f) hp = 1.0f;
     dr_grn_cursor[2] = (uint8_t)(hp * 239.0f);
     for (uint32_t g = 0; g < 12u; g++) {
