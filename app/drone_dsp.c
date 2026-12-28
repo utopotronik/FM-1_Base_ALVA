@@ -236,16 +236,17 @@ float dr_punch_fade(uint8_t b) {
 static void init_granular_banks(void) {
     for (uint32_t i = 0; i < GRN_LEN; i++) {
         float t = (float)i / (float)GRN_LEN;
-        float env = sinf(t * 3.14159265f);
-        float s0 = sinf(TWO_PI * 16.0f * t) * 0.7f + sinf(TWO_PI * 48.0f * t) * 0.3f;
-        grn_bank[0][i] = (int16_t)(s0 * env * 28000.0f);
-        float s1 = tanhf(2.5f * sinf(TWO_PI * 9.0f * t + 0.5f * sinf(TWO_PI * 27.0f * t)));
-        grn_bank[1][i] = (int16_t)(s1 * env * 26000.0f);
-        uint32_t h = (i * 2654435761u) ^ (i >> 3);
-        float s2 = ((h & 0xFFu) < 28u) ? (((h >> 8) & 1u) ? 0.95f : -0.95f) : 0.0f;
-        grn_bank[2][i] = (int16_t)(s2 * 30000.0f);
-        float s3 = sinf(TWO_PI * 31.0f * t) * expf(-3.0f * t) + sinf(TWO_PI * 73.0f * t) * expf(-5.0f * t);
-        grn_bank[3][i] = (int16_t)(s3 * 24000.0f);
+        float env0 = sinf(t * 3.14159265f) * (0.55f + 0.45f * sinf(TWO_PI * 3.0f * t));
+        grn_bank[0][i] = (int16_t)(sinf(TWO_PI * 7.0f * t) * env0 * 31000.0f);
+        float burst = (t < 0.18f) ? expf(-14.0f * t) : ((t > 0.35f && t < 0.58f) ? expf(-12.0f * (t - 0.35f)) : ((t > 0.70f) ? expf(-10.0f * (t - 0.70f)) : 0.05f));
+        float s1 = sinf(TWO_PI * 11.0f * t + 1.4f * sinf(TWO_PI * 33.0f * t)) * burst;
+        grn_bank[1][i] = (int16_t)(s1 * 31500.0f);
+        uint32_t h = (i * 2654435761u) ^ (i >> 4);
+        float gate = ((i / 96u) % 3u == 0u) ? 1.0f : 0.12f;
+        float s2 = (((h & 0xFFu) < 42u) ? (((h >> 8) & 1u) ? 1.0f : -1.0f) : (0.25f * sinf(TWO_PI * 19.0f * t))) * gate;
+        grn_bank[2][i] = (int16_t)(s2 * 31000.0f);
+        float s3 = (sinf(TWO_PI * 5.0f * t) * 0.65f + sinf(TWO_PI * 14.0f * t) * 0.35f) * expf(-2.6f * t);
+        grn_bank[3][i] = (int16_t)(s3 * 31500.0f);
     }
     for (uint32_t s = 4; s < GRN_SLOTS; s++) {
         memcpy(grn_bank[s], grn_bank[s - 4], sizeof(grn_bank[0]));

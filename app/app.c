@@ -1014,12 +1014,24 @@ static void draw_land(void)
         int32_t x_en = (int32_t)dr_grn_cursor[1];
         int32_t x_ps = (int32_t)dr_grn_cursor[2];
         if (x_en > x_st) cv_rect(x_st, 2, x_en - x_st, LH - 4, K_PANEL);
+        int32_t prev_top = LH / 2, prev_bot = LH / 2;
         for (int32_t wx = 0; wx < 240; wx++) {
             int32_t amp = dr_grn_wave[wx];
             if (amp < 0) amp = -amp;
-            int32_t h = (amp * (LH - 14) / 127) + 1;
-            uint16_t col = (wx >= x_st && wx <= x_en) ? K_BONE : K_ASH;
-            cv_rect(wx, (LH / 2) - h / 2, 1, h, col);
+            int32_t half = (amp * (LH - 12) / 254);
+            int32_t top = (LH / 2) - half;
+            int32_t bot = (LH / 2) + half;
+            int32_t in_win = (wx >= x_st && wx <= x_en);
+            if (half > 1) cv_rect(wx, top + 1, 1, (bot - top) - 1, in_win ? K_ASH : K_LINE);
+            cv_pset(wx, top, in_win ? K_BONE : K_ASH);
+            cv_pset(wx, bot, in_win ? K_BONE : K_ASH);
+            if (wx > 0 && in_win) {
+                int32_t y0 = prev_top < top ? prev_top : top, y1 = prev_top > top ? prev_top : top;
+                cv_rect(wx, y0, 1, y1 - y0 + 1, K_BONE);
+                y0 = prev_bot < bot ? prev_bot : bot; y1 = prev_bot > bot ? prev_bot : bot;
+                cv_rect(wx, y0, 1, y1 - y0 + 1, K_BONE);
+            }
+            prev_top = top; prev_bot = bot;
         }
         for (int32_t gi = 0; gi < 12; gi++) {
             if (dr_grn_grains[gi] > 0u) {
