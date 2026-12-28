@@ -1010,17 +1010,23 @@ static void draw_land(void)
         static const char *const SLOT_NAMES[8] = {"A1:SINE", "A2:HUM", "A3:STAT", "A4:GLAS", "B1:USR1", "B2:USR2", "B3:USR3", "B4:USR4"};
         uint8_t sl = (uint8_t)((C->L[2].p[0] * 8u) >> 7);
         if (sl > 7u) sl = 7u;
-        int32_t x_st = (int32_t)dr_grn_cursor[0] * 2;
-        int32_t x_en = (int32_t)dr_grn_cursor[1] * 2;
-        int32_t x_ps = (int32_t)dr_grn_cursor[2] * 2;
+        int32_t x_st = (int32_t)dr_grn_cursor[0];
+        int32_t x_en = (int32_t)dr_grn_cursor[1];
+        int32_t x_ps = (int32_t)dr_grn_cursor[2];
         if (x_en > x_st) cv_rect(x_st, 2, x_en - x_st, LH - 4, K_PANEL);
-        for (int32_t w = 0; w < 120; w++) {
-            int32_t amp = dr_grn_wave[w];
+        for (int32_t wx = 0; wx < 240; wx++) {
+            int32_t amp = dr_grn_wave[wx];
             if (amp < 0) amp = -amp;
             int32_t h = (amp * (LH - 14) / 127) + 1;
-            int32_t wx = w * 2;
             uint16_t col = (wx >= x_st && wx <= x_en) ? K_BONE : K_ASH;
             cv_rect(wx, (LH / 2) - h / 2, 1, h, col);
+        }
+        for (int32_t gi = 0; gi < 12; gi++) {
+            if (dr_grn_grains[gi] > 0u) {
+                int32_t gx = (int32_t)dr_grn_grains[gi] - 1;
+                int32_t gy = (LH / 2) + ((gi & 1) ? -6 - gi * 2 : 6 + gi * 2);
+                cv_rect(gx - 1, gy - 1, 3, 3, K_RUST);
+            }
         }
         int32_t g_w = 4 + (int32_t)C->L[2].swell * 38 / 127;
         int32_t gx0 = x_ps - g_w / 2; if (gx0 < 0) gx0 = 0; if (gx0 + g_w > 240) gx0 = 240 - g_w;
