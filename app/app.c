@@ -1006,7 +1006,7 @@ static void draw_land(void)
         cv_pset(gx, LH / 2 - 2, K_ASH);
         cv_pset(gx, LH / 2 + 2, K_ASH);
     }
-    if (cur() == 2u) {
+    if (ui.sel == 2u) {
         static const char *const SLOT_NAMES[8] = {"A1:SINE", "A2:HUM", "A3:STAT", "A4:GLAS", "B1:USR1", "B2:USR2", "B3:USR3", "B4:USR4"};
         uint8_t sl = (uint8_t)((C->L[2].p[0] * 8u) >> 7);
         if (sl > 7u) sl = 7u;
@@ -1244,7 +1244,7 @@ static void intro_end(void)
     intro_on = 0;
     lcd_fill(0, 0, 240, 240, K_BG);
     ui.redraw = 1;
-    if (!any_on()) app_say("MONODRONE", "PLAY TO START");
+    if (!any_on()) app_say("ALVA", "UTOPOTRONIK");
 }
 
 void app_frame(void)
