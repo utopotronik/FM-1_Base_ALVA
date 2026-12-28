@@ -146,7 +146,7 @@ static inline uint8_t euclid_hit(uint8_t step, uint8_t steps, uint8_t hits, uint
 
 #define GRN_SLOTS 8
 #define GRN_LEN 2048
-#define MAX_GRAINS 6
+#define MAX_GRAINS 12
 static int16_t grn_bank[GRN_SLOTS][GRN_LEN];
 static uint32_t cap_write_pos = 0;
 static uint8_t cap_active_slot = 4;
@@ -217,12 +217,15 @@ int dr_sysex_byte(uint8_t b) {
 void dr_ext_note(uint8_t note, uint8_t vel) {
     if (vel == 0) return;
     uint8_t sc = dr_get_scale();
-    float root = 24.0f + (dr_ctl.L[0].p[0] * (1.0f / 127.0f)) * 56.0f;
+    float root = 24.0f + (dr_ctl.L[0].p[0] * (1.0f / 127.0f)) * 44.0f;
     int32_t oct = ((int32_t)note / 12) - 3; if (oct < 0) oct = 0; if (oct > 4) oct = 4;
     float hz = (sc == 0) ? (440.0f * powf(2.0f, ((float)note - 69.0f) * (1.0f / 12.0f))) : (root * SCALE_RATIOS[sc][note & 7u] * (float)(1u << oct));
     if (hz > 4000.0f) hz *= 0.5f;
-    sin_cur_hz = hz; sin_env = 0.35f + (float)vel * (0.65f / 127.0f);
+    sin_cur_hz = hz; sin_env = 0.4f + (float)vel * (0.6f / 127.0f);
     send_mpe_freq(hz, vel);
+    if (dr_ctl.L[0].on) { sub_env = 0.85f; sub_atk = 0.0f; sub_punch_env = 0.9f; }
+    if (dr_ctl.L[1].on) { clk_env = 0.9f; dr_events++; }
+    if (dr_ctl.L[2].on) { grn_spawn_timer = 0.0f; }
 }
 float dr_punch_fade(uint8_t b) {
     float x = (float)b * (1.0f / 127.0f);
@@ -330,7 +333,7 @@ void dr_render(float *lr, uint32_t n) {
     if (dr_ctl.L[0].p[2] != prev_cc_sub) { prev_cc_sub = dr_ctl.L[0].p[2]; midi_send_cc(0u, 1u, prev_cc_sub); }
     if (dr_ctl.L[1].p[2] != prev_cc_clk) { prev_cc_clk = dr_ctl.L[1].p[2]; midi_send_cc(1u, 12u, prev_cc_clk); }
     if (dr_ctl.L[2].p[1] != prev_cc_grn) { prev_cc_grn = dr_ctl.L[2].p[1]; midi_send_cc(2u, 14u, prev_cc_grn); }
-    float step_ms = 85.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 540.0f;
+    float bpm = 30.0f + (dr_ctl.mod[MOD_SPEED] * (1.0f / 127.0f)) * 150.0f; float step_ms = 15000.0f / bpm;
     float samples_per_step = step_ms * 0.001f * SR;
     uint8_t dly_mode = (uint8_t)(dr_ctl.fx[FX_TONE] >> 5);
     float dly_norm = dr_ctl.fx[FX_TIME] * (1.0f / 127.0f);

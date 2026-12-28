@@ -297,7 +297,7 @@ static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"},
 static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
-    {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"SIZE", "DAMP", "MOD", "MIX"}, {"SPEED", "TIMBRE", "FILTER", "ROOM"},
+    {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"SIZE", "DAMP", "MOD", "MIX"}, {"BPM", "TIMBRE", "FILTER", "ROOM"},
     {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", 0, 0}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
 static const char *const PUNCH_NAME[PU_N] = {"BURN", "VOID", "SHATTER", "WARBLE", "INFINITE", "SHIMMER DOWN", "THROW",
                                               "RING", "DECIMATE", "GATE", "SCREAM", "ROTATE"};
@@ -431,6 +431,7 @@ static void knob_value(uint32_t page, uint32_t k, char *t)
         text_cat(t, f);
         return;
     }
+    if (page == PG_WEATHER && k == 0) { int_text(30 + v * 150 / 127, t); return; }
     if (page == PG_SHAPE && k == 0) {    /* semitones, one decimal: +-12 over 63 steps */
         int32_t d = (v - 64) * 120 / 63;
         if (d > 0) { t[0] = '+'; t[1] = 0; tenths_text(d, t + 1); } else tenths_text(d, t);
@@ -591,7 +592,11 @@ static void chord_note(uint32_t note, int fresh)
         if (l->nv < DR_VOICES) l->note[l->nv++] = (uint8_t)note;
         else l->note[DR_VOICES - 1] = (uint8_t)note;
     }
-    dirty = 1;                           /* (a layer muted stays muted: SEQ and PLAY bring it in) */
+    dirty = 1;
+    if (li == 0u) { C->L[0].p[0] = (uint8_t)clamp(((int32_t)note - 24) * 3, 0, 127); }
+    else if (li == 1u) { C->L[1].p[1] = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
+    else if (li == 2u) { C->L[2].drift = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
+    dr_ext_note((uint8_t)note, 110u);
     ui.focus = (int8_t)li;
     t[0] = 0;
     for (uint32_t j = 0; j < l->nv; j++) { note_name(l->note[j], nn); if (j) text_cat(t, " "); text_cat(t, nn); }
