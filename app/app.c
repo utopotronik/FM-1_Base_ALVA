@@ -866,7 +866,7 @@ static void input(void)
             ui.home_used = 1;
         } else {
             layer_select((int32_t)ui.sel + (e > 0 ? 1 : -1));
-            if (ui.page == PG_SHAPE || ui.page == PG_OUT) page_set(PG_LAYER);   /* a new layer: its first page */
+            page_set(PG_LAYER);   /* a new layer: its first page */
         }
     }
     if ((e = plat_enc(EN_ALGO)) != 0 && ui.fxmode) {             /* FX mode: ALGO turns the effects pages */

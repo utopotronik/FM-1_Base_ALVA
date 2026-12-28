@@ -536,4 +536,27 @@ dr_meter[1] = (uint8_t)(pk1 * 255.0f);
 dr_meter[2] = (uint8_t)(pk2 * 255.0f);
 dr_meter[3] = (uint8_t)(pk3 * 255.0f);
 dr_meter[4] = (uint8_t)(pk_tot * 255.0f);
+    for (uint32_t w = 0; w < 240u; w++) {
+        uint32_t s0 = (w * GRN_LEN) / 240u;
+        uint32_t s1 = ((w + 1u) * GRN_LEN) / 240u;
+        int32_t pk = 0;
+        for (uint32_t si = s0; si < s1; si++) {
+            int32_t av = grn_bank[grn_slot][si] < 0 ? -grn_bank[grn_slot][si] : grn_bank[grn_slot][si];
+            if (av > pk) pk = av;
+        }
+        int32_t v = pk >> 8; if (v > 127) v = 127;
+        dr_grn_wave[w] = (int8_t)v;
+    }
+    dr_grn_cursor[0] = (uint8_t)(grn_start_norm * 239.0f);
+    dr_grn_cursor[1] = (uint8_t)(grn_end_norm * 239.0f);
+    float hp = grn_start_norm + grn_pos_norm * (grn_end_norm - grn_start_norm);
+    if (hp < 0.0f) hp = 0.0f; if (hp > 1.0f) hp = 1.0f;
+    dr_grn_cursor[2] = (uint8_t)(hp * 239.0f);
+    for (uint32_t g = 0; g < 12u; g++) {
+        if (grains[g].active) {
+            float gp = grains[g].pos * (1.0f / (float)GRN_LEN);
+            if (gp < 0.0f) gp = 0.0f; if (gp > 1.0f) gp = 1.0f;
+            dr_grn_grains[g] = (uint8_t)(1u + gp * 238.0f);
+        } else { dr_grn_grains[g] = 0u; }
+    }
 }
