@@ -133,9 +133,11 @@ static inline void quantum_harvest(float audio_noise, uint32_t jitter_seed) {
 }
 
 static inline float quantum_randf(void) {
-    uint32_t r = q_pool ^ q_lfsr;
-    q_lfsr = q_lfsr * 1664525u + 1013904223u;
-    return (float)(r & 0x00FFFFFFu) * (1.0f / 16777216.0f);
+    q_lfsr ^= q_lfsr << 13;
+    q_lfsr ^= q_lfsr >> 17;
+    q_lfsr ^= q_lfsr << 5;
+    uint32_t r = (q_lfsr ^ q_pool) & 0xFFFFu;
+    return (float)r * (1.0f / 65536.0f);
 }
 
 static inline uint8_t euclid_hit(uint8_t step, uint8_t steps, uint8_t hits, uint8_t rot) {
@@ -424,7 +426,7 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
                         if (pos_n > grn_end_norm) pos_n = grn_end_norm;
                         float pit = 1.0f + (quantum_randf() - 0.5f) * grn_evol_norm * 0.85f;
                         if (grn_evol_norm > 0.65f && quantum_randf() < 0.25f) pit *= 0.5f;
-                        grains[g].pos = pos_n * (float)(GRN_LEN - 64);
+                        grains[g].pos = pos_n * (float)(GRN_LEN - 16);
                         grains[g].inc = pit * (0.25f + grn_tex_norm * 0.65f);
                         grains[g].phase = 0.0f;
                         grains[g].phase_inc = 1.0f / g_samps;
