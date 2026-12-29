@@ -297,7 +297,7 @@ static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"},
 static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
-    {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"SIZE", "DAMP", "MOD", "MIX"}, {"BPM", "TIMBRE", "FILTER", "ROOM"},
+    {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"GRAVITY", "SIZE", "MOD DEPTH", "MIX"}, {"BPM", "TIMBRE", "FILTER", "ROOM"},
     {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", 0, 0}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
 static const char *const PUNCH_NAME[PU_N] = {"BURN", "VOID", "SHATTER", "WARBLE", "INFINITE", "SHIMMER DOWN", "THROW",
                                               "RING", "DECIMATE", "GATE", "SCREAM", "ROTATE"};

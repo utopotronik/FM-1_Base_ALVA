@@ -178,6 +178,7 @@ static const uint16_t FDN_LEN[FDN_LINES] = {557, 617, 677, 739, 809, 877, 947, 1
 static float fdn_buf[FDN_LINES][FDN_MAX];
 static uint16_t fdn_pos[FDN_LINES];
 static float fdn_lp[FDN_LINES];
+static float bh_mod_ph = 0.0f;
 
 static float sub_ph = 0.0f, sub_env = 0.0f, sub_atk = 0.0f, sub_punch_env = 0.0f;
 static float clk_env = 0.0f, clk_hp = 0.0f, clk_prev = 0.0f;
@@ -265,10 +266,10 @@ void dr_defaults(dr_ctl_t *c) {
     c->fx[FX_TIME] = 48;
     c->fx[FX_FDBK] = 62;
     c->fx[FX_ECHO] = 55;
-    c->fx[FX_SIZE] = 95;
-    c->fx[FX_DAMP] = 45;
+    c->fx[FX_SIZE] = 114;
+    c->fx[FX_DAMP] = 68;
     c->fx[FX_MOD]  = 50;
-    c->fx[FX_VERB] = 65;
+    c->fx[FX_VERB] = 88;
     c->glob[GL_SUB]    = 64;
     c->glob[GL_UNREST] = 58;
     c->macro[MC_UNREST]= 58;
@@ -342,8 +343,11 @@ void dr_render(float *lr, uint32_t n) {
     float dly_fdbk = (dly_mode == 2) ? (0.85f + (dr_ctl.fx[FX_FDBK] * (1.0f / 127.0f)) * 0.148f)
                                      : ((dr_ctl.fx[FX_FDBK] * (1.0f / 127.0f)) * 0.88f);
     float dly_send = dr_ctl.fx[FX_ECHO] * (1.0f / 127.0f);
-    float bh_size = 0.72f + (dr_ctl.fx[FX_SIZE] * (1.0f / 127.0f)) * 0.275f;
-    if (freeze) bh_size = 0.9992f;
+    float bh_grav = dr_ctl.fx[FX_SIZE] * (1.0f / 127.0f);
+    float bh_room = dr_ctl.fx[FX_DAMP] * (1.0f / 127.0f);
+    float bh_mod  = dr_ctl.fx[FX_MOD]  * (1.0f / 127.0f);
+    float bh_size = 0.76f + bh_grav * 0.238f;
+    if (freeze) bh_size = 0.9995f;
     float bh_mix = dr_ctl.fx[FX_VERB] * (1.0f / 127.0f);
     uint32_t crush_step = 1u + (uint32_t)(p1_2 * 28.0f);
     float crush_bits = 16.0f - p1_2 * 11.0f;
@@ -410,7 +414,7 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
         float span = grn_end_norm - grn_start_norm;
         float head_norm = grn_start_norm + tri_pos * span;
         uint32_t max_act = 1u + (uint32_t)(grn_dens_norm * 11.0f);
-        float grain_rate = 2.0f + grn_dens_norm * 18.0f;
+        float grain_rate = 0.35f + grn_dens_norm * 11.5f;
         grn_spawn_timer -= grain_rate * INV_SR;
         if (grn_spawn_timer <= 0.0f && lvl2 > 0.01f) {
             grn_spawn_timer += 1.0f;
@@ -427,7 +431,7 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
                         float pit = 1.0f + (quantum_randf() - 0.5f) * grn_evol_norm * 0.85f;
                         if (grn_evol_norm > 0.65f && quantum_randf() < 0.25f) pit *= 0.5f;
                         grains[g].pos = pos_n * (float)(GRN_LEN - 16);
-                        grains[g].inc = pit * (0.25f + grn_tex_norm * 0.65f);
+                        grains[g].inc = pit * (0.08f + grn_tex_norm * 0.42f);
                         grains[g].phase = 0.0f;
                         grains[g].phase_inc = 1.0f / g_samps;
                         grains[g].pan = 0.5f + (quantum_randf() - 0.5f) * (0.3f + grn_scat_norm * 0.7f);
@@ -438,19 +442,24 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
             }
         }
 float s_grn_l = 0.0f, s_grn_r = 0.0f;
-for (uint32_t g = 0; g < MAX_GRAINS; g++) {
-if (grains[g].active) {
-uint32_t idx = (uint32_t)grains[g].pos;
-if (idx >= GRN_LEN) idx %= GRN_LEN;
-float win = 0.5f * (1.0f - cosf(TWO_PI * grains[g].phase));
-float smp = (float)grn_bank[grn_slot][idx] * (1.0f / 32768.0f) * win;
-s_grn_l += smp * (1.0f - grains[g].pan);
-s_grn_r += smp * grains[g].pan;
-grains[g].pos += grains[g].inc;
-grains[g].phase += grains[g].phase_inc;
-if (grains[g].phase >= 1.0f) grains[g].active = 0;
-}
-}
+float win_lo = grn_start_norm * (float)(GRN_LEN - 2);
+        float win_hi = grn_end_norm * (float)(GRN_LEN - 2);
+        if (win_hi <= win_lo + 8.0f) win_hi = win_lo + 8.0f;
+        for (uint32_t g = 0; g < MAX_GRAINS; g++) {
+            if (grains[g].active) {
+                if (grains[g].pos < win_lo) grains[g].pos = win_lo;
+                if (grains[g].pos >= win_hi) grains[g].pos = win_lo + (grains[g].pos - win_hi);
+                uint32_t idx = (uint32_t)grains[g].pos;
+                if (idx >= GRN_LEN) idx = GRN_LEN - 1u;
+                float win = 0.5f * (1.0f - cosf(TWO_PI * grains[g].phase));
+                float smp = (float)grn_bank[grn_slot][idx] * (1.0f / 32768.0f) * win;
+                s_grn_l += smp * (1.0f - grains[g].pan);
+                s_grn_r += smp * grains[g].pan;
+                grains[g].pos += grains[g].inc;
+                grains[g].phase += grains[g].phase_inc;
+                if (grains[g].phase >= 1.0f) grains[g].active = 0;
+            }
+        }
 s_grn_l *= lvl2 * 0.9f;
 s_grn_r *= lvl2 * 0.9f;
 sin_ph_l += sin_cur_hz * INV_SR; if (sin_ph_l >= 1.0f) sin_ph_l -= 1.0f;
@@ -486,7 +495,7 @@ float write_r = fast_tanh(wet_in_r * dly_send + fb_r * dly_fdbk);
 dly_buf_l[dly_idx] = (int16_t)(write_l * 32000.0f);
 dly_buf_r[dly_idx] = (int16_t)(write_r * 32000.0f);
 dly_idx = (dly_idx + 1u) % DLY_MAX;
-float rev_in = (wet_in_l + wet_in_r + dl + dr) * 0.25f;
+float rev_in = (wet_in_l + wet_in_r + (s_grn_l + s_grn_r) * 0.85f + (dl + dr) * 1.15f) * 0.25f;
 float fdn_sum_l = 0.0f, fdn_sum_r = 0.0f;
 float fdn_avg = 0.0f;
 for (uint32_t k = 0; k < FDN_LINES; k++) {
@@ -496,12 +505,20 @@ fdn_avg += fdn_lp[k];
 if (k & 1u) fdn_sum_r += fdn_lp[k]; else fdn_sum_l += fdn_lp[k];
 }
 fdn_avg *= (2.0f / (float)FDN_LINES);
-for (uint32_t k = 0; k < FDN_LINES; k++) {
-float fb = (fdn_avg - fdn_lp[k]) * bh_size + rev_in;
-fdn_buf[k][fdn_pos[k]] = fast_tanh(fb);
-fdn_pos[k]++;
-if (fdn_pos[k] >= FDN_LEN[k]) fdn_pos[k] = 0;
-}
+bh_mod_ph += (0.28f + bh_mod * 1.45f) * INV_SR;
+        if (bh_mod_ph >= 1.0f) bh_mod_ph -= 1.0f;
+        float mod_s = sinf(TWO_PI * bh_mod_ph) * (bh_mod * 14.0f);
+        for (uint32_t k = 0; k < FDN_LINES; k++) {
+            uint32_t len_k = (uint32_t)((float)FDN_LEN[k] * (0.55f + bh_room * 0.45f));
+            if (len_k < 120u) len_k = 120u; if (len_k >= FDN_MAX) len_k = FDN_MAX - 1u;
+            int32_t m_off = (k & 1u) ? (int32_t)mod_s : -(int32_t)mod_s;
+            uint32_t r_pos = (fdn_pos[k] + len_k + (uint32_t)m_off) % len_k;
+            float v_mod = fdn_buf[k][r_pos];
+            float fb = (fdn_avg - (fdn_lp[k] * 0.5f + v_mod * 0.5f)) * bh_size + rev_in;
+            fdn_buf[k][fdn_pos[k]] = fast_tanh(fb);
+            fdn_pos[k]++;
+            if (fdn_pos[k] >= len_k) fdn_pos[k] = 0;
+        }
 float out_l = s_sub + wet_in_l + dl * 0.65f + fdn_sum_l * bh_mix * 0.45f;
 float out_r = s_sub + wet_in_r + dr * 0.65f + fdn_sum_r * bh_mix * 0.45f;
 if (capture) {
