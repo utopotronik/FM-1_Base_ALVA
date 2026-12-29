@@ -2,10 +2,10 @@
   "what": "A performance oriented drone instrument: four layers of held chords on twelve engines into dirt, filter, tape delay and reverb. Twelve punch effects, eight macros, sixteen preset scenes, 8 animated 1-bit environments.",
   "author": "Michael Monoeater",
   "kinds": [ "synth", "drone"],
-  "play": "https://monoeater.github.io/FM-1_Monodrone/emu/",
+  "play": "https://utopotronik.github.io/FM-1_Base_ALVA/emu/",
   "image": "docs/img/titlecard.png",
   "color": "#aae628",
   "sounds": "none",
-  "cheat": "https://monoeater.github.io/FM-1_Monodrone/manual/",
+  "cheat": "https://utopotronik.github.io/FM-1_Base_ALVA/manual/",
   "verify": "hub-06b0979b"
 }

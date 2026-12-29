@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Michael (MONODRONE) / ALVA */
+ * Copyright (C) 2026 Michael (ALVA) / ALVA */
 #pragma once
 #include <stdint.h>
 
@@ -29,6 +29,8 @@ typedef struct {
     uint8_t drift;
     uint8_t pan;
     uint8_t push;
+    uint8_t dly_s;
+    uint8_t verb_s;
 } dr_layer_t;
 
 typedef struct {
@@ -52,6 +54,7 @@ extern volatile int8_t dr_scope[64];
 extern volatile uint32_t dr_events;
 extern volatile int8_t dr_grn_wave[240];
 extern volatile uint8_t dr_grn_grains[12];
+extern volatile int8_t dr_grn_gy[12];
 extern volatile uint8_t dr_grn_cursor[3];
 
 void dr_defaults(dr_ctl_t *c);

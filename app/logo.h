@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Michael (MONODRONE) */
-/* The MONOEATER head, 1-bit, for the loading screen (tools/gen_logo.py from art/monoeater.svg: do not edit) */
+ * Copyright (C) 2026 Michael (ALVA) */
+/* The UTOPOTRONIK head, 1-bit, for the loading screen (tools/gen_logo.py from art/utopotronik.svg: do not edit) */
 #pragma once
 #include <stdint.h>
 #define LOGO_N 124

@@ -1,5 +1,5 @@
-# MONODRONE's build settings (fm1-base's tools/build.py: ./build.sh)
-name = "alva"             # the build's files: monodrone.fwsc
+# ALVA's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "alva"             # the build's files: alva.fwsc
 id_prefix = "FM-1_77"          # package identity: dev FM-1_7700, releases FM-1_77XXYYZZ (0.0.1: FM-1_77000001)
 usb_manufacturer = "UTOPOTRONIK"
 usb_product = "ALVA FM-1"

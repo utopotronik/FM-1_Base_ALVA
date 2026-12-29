@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Michael (MONODRONE) */
-/* MONODRONE: a drone instrument for the M-VAVE FM-1, on fm1-base. This header is the app's half of the contract
+ * Copyright (C) 2026 Michael (ALVA) */
+/* ALVA: a drone instrument for the M-VAVE FM-1, on fm1-base. This header is the app's half of the contract
  * with the platform (base/device/unity.c, base/host/plat_host.c). */
 #pragma once
 #include <stdint.h>
@@ -17,7 +17,7 @@ void app_uboot_show(const char *why);
 #define APP_TOUCH                        /* the keys' pressure swells the drone they hold (lib/touch.h) */
 #define APP_CANVAS_PX (240u * 112u)      /* the tallest band drawn at once */
 
-/* the store: the panel calibration (the platform's) and MONODRONE's 16 scenes with how it was left. Each object is
+/* the store: the panel calibration (the platform's) and ALVA's 16 scenes with how it was left. Each object is
  * two 4 KB sectors. 0xD4000..0xD5FFF is in the data area every Felucca-family firmware shares (see NOTES.md):
  * saving there can overwrite another firmware's data at those addresses. */
 enum { OBJ_PANEL, OBJ_SCENES, OBJ_NOBJ };

@@ -44,6 +44,7 @@ volatile int8_t dr_scope[64];
 volatile uint32_t dr_events = 0;
 volatile int8_t dr_grn_wave[240];
 volatile uint8_t dr_grn_grains[12];
+volatile int8_t dr_grn_gy[12];
 volatile uint8_t dr_grn_cursor[3];
 
 const uint8_t DR_PK_DEF[PU_N][4] = {
@@ -258,10 +259,10 @@ static void init_granular_banks(void) {
 
 void dr_defaults(dr_ctl_t *c) {
     memset(c, 0, sizeof(*c));
-    c->L[0].on = 1; c->L[0].p[0] = 35; c->L[0].p[1] = 65; c->L[0].p[2] = 40; c->L[0].p[3] = 108;
-    c->L[1].on = 1; c->L[1].p[0] = 95; c->L[1].p[1] = 25; c->L[1].p[2] = 45; c->L[1].p[3] = 100;
+    c->L[0].on = 1; c->L[0].p[0] = 35; c->L[0].p[1] = 65; c->L[0].p[2] = 40; c->L[0].p[3] = 108; c->L[0].dly_s = 0; c->L[0].verb_s = 12;
+    c->L[1].on = 1; c->L[1].p[0] = 95; c->L[1].p[1] = 25; c->L[1].p[2] = 45; c->L[1].p[3] = 100; c->L[1].dly_s = 75; c->L[1].verb_s = 45;
     c->L[2].on = 1; c->L[2].p[0] = 0;  c->L[2].p[1] = 50; c->L[2].p[2] = 75; c->L[2].p[3] = 92;
-    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88; c->L[3].tune = 32;
+    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88; c->L[3].dly_s = 55; c->L[3].verb_s = 95; c->L[3].tune = 32;
     c->fx[FX_TONE] = 35;
     c->fx[FX_TIME] = 48;
     c->fx[FX_FDBK] = 62;
@@ -470,8 +471,10 @@ float bell_wave = (scale_idx > 0) ? (sinf(TWO_PI * sin_ph_2) * 0.28f * sin_env *
 float s_sin_l = (sinf(TWO_PI * sin_ph_l) + bell_wave) * sin_env * lvl3 * 0.45f;
 float s_sin_r = (sinf(TWO_PI * ph_r) + bell_wave) * sin_env * lvl3 * 0.45f;
 sin_env *= (scale_idx > 0) ? 0.99991f : 0.99985f;
-float wet_in_l = s_clk + s_grn_l + s_sin_l;
-float wet_in_r = s_clk + s_grn_r + s_sin_r;
+float ds0 = dr_ctl.L[0].dly_s * (1.0f / 127.0f), ds1 = dr_ctl.L[1].dly_s * (1.0f / 127.0f), ds2 = dr_ctl.L[2].dly_s * (1.0f / 127.0f), ds3 = dr_ctl.L[3].dly_s * (1.0f / 127.0f);
+        float vs0 = dr_ctl.L[0].verb_s * (1.0f / 127.0f), vs1 = dr_ctl.L[1].verb_s * (1.0f / 127.0f), vs2 = dr_ctl.L[2].verb_s * (1.0f / 127.0f), vs3 = dr_ctl.L[3].verb_s * (1.0f / 127.0f);
+        float wet_in_l = s_sub * ds0 + s_clk * ds1 + s_grn_l * ds2 + s_sin_l * ds3;
+        float wet_in_r = s_sub * ds0 + s_clk * ds1 + s_grn_r * ds2 + s_sin_r * ds3;
 tape_wow_ph += 0.35f * INV_SR;
 if (tape_wow_ph >= 1.0f) tape_wow_ph -= 1.0f;
 int32_t mod_offset = (dly_mode == 1) ? (int32_t)(sinf(TWO_PI * tape_wow_ph) * 28.0f) : 0;
@@ -495,7 +498,7 @@ float write_r = fast_tanh(wet_in_r * dly_send + fb_r * dly_fdbk);
 dly_buf_l[dly_idx] = (int16_t)(write_l * 32000.0f);
 dly_buf_r[dly_idx] = (int16_t)(write_r * 32000.0f);
 dly_idx = (dly_idx + 1u) % DLY_MAX;
-float rev_in = (wet_in_l + wet_in_r + (s_grn_l + s_grn_r) * 0.85f + (dl + dr) * 1.15f) * 0.25f;
+float rev_in = (s_sub * vs0 + s_clk * vs1 + (s_grn_l + s_grn_r) * 0.5f * vs2 + (s_sin_l + s_sin_r) * 0.5f * vs3 + (dl + dr) * 0.95f) * 0.32f;
 float fdn_sum_l = 0.0f, fdn_sum_r = 0.0f;
 float fdn_avg = 0.0f;
 for (uint32_t k = 0; k < FDN_LINES; k++) {
@@ -585,7 +588,6 @@ dr_meter[4] = (uint8_t)(pk_tot * 255.0f);
         if (grains[g].active) {
             float gp = grains[g].pos * (1.0f / (float)GRN_LEN);
             if (gp < 0.0f) gp = 0.0f; if (gp > 1.0f) gp = 1.0f;
-            dr_grn_grains[g] = (uint8_t)(1u + gp * 238.0f);
-        } else { dr_grn_grains[g] = 0u; }
+            dr_grn_grains[g] = (uint8_t)(1u + gp * 238.0f); float env_y = sinf(grains[g].phase * 3.14159265f); dr_grn_gy[g] = (int8_t)((grains[g].pan - 0.5f) * 2.0f * env_y * 120.0f); } else { dr_grn_grains[g] = 0u; dr_grn_gy[g] = 0; }
     }
 }

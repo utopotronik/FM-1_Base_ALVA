@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: MPL-2.0
-# Build MONODRONE with fm1-base (base/, a git submodule).
+# Build ALVA with fm1-base (base/, a git submodule).
 #   ./build.sh [--release X.Y] [--host | --web]
 #   JIELI_TOOLCHAIN  JieLi Linux toolchain (default: ~/.jieli/toolchain)
 #   AC79_SDK         a JieLi AC79 SDK checkout, or just its three files (default: ~/fw-AC79_AIoT_SDK)

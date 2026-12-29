@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Michael (MONODRONE) */
+ * Copyright (C) 2026 Michael (ALVA) */
 /* The scene strip: a 1-bit place, drawn in code when a scene is chosen, then animated each frame over the sound:
  * REACTOR (cooling towers, the block and its stack, pylons), DUNES (the Zone's sand room: pillars, a misty door, mounds
  * of sand, a lone figure), BUNKER (an old

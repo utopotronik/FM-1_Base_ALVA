@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * Copyright (C) 2026 Michael (MONODRONE) */
-/* MONODRONE's controls, screen and scenes. Part of fm1-base's unity build (after the platform: gfx.c, announce.c and
+ * Copyright (C) 2026 Michael (ALVA) */
+/* ALVA's controls, screen and scenes. Part of fm1-base's unity build (after the platform: gfx.c, announce.c and
  * fastmath are in scope); the sound is drone_dsp.c, its own unit.
  *
  * The panel (NOTES.md has the whole of it):
@@ -298,7 +298,7 @@ static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
     {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"GRAVITY", "SIZE", "MOD DEPTH", "MIX"}, {"BPM", "TIMBRE", "FILTER", "ROOM"},
-    {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", 0, 0}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
+    {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", "DLY SEND", "BH VERB"}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
 static const char *const PUNCH_NAME[PU_N] = {"BURN", "VOID", "SHATTER", "WARBLE", "INFINITE", "SHIMMER DOWN", "THROW",
                                               "RING", "DECIMATE", "GATE", "SCREAM", "ROTATE"};
 /* a punch's own knobs, while its key is held (drone_dsp.c DR_PK_DEF) */
@@ -407,7 +407,7 @@ static uint8_t *knob_ref(uint32_t page, uint32_t k)
     case PG_MACRO: return &C->macro[k];
     case PG_MACRO2: return &C->macro[MC_TANGLE + k];
     case PG_PUNCH: return k < 4u && ui.pedit && PUNCH_K[ui.pedit - 1u][k] ? &C->pk[ui.pedit - 1u][k] : 0;
-    case PG_OUT: return k == 0 ? &l->p[3] : k == 1 ? &l->pan : 0;
+    case PG_OUT: return k == 0 ? &l->p[3] : k == 1 ? &l->pan : k == 2 ? &l->dly_s : &l->verb_s;
     }
     return 0;
 }
@@ -800,7 +800,7 @@ static void input(void)
     }
     if ((bdown >> B_EDIT) & 1u) page_set(ui.page == PG_SHAPE ? PG_LAYER : PG_SHAPE);
     /* ENV: pressed elsewhere, MACRO; let go on MACRO or MACRO 2 with nothing done, the next (MACRO, MACRO 2, GLOBAL).
-     * Held, a macro knob snaps: clockwise full, anticlockwise off. Held + GLO: every macro off (as MONOEATER.HARSH) */
+     * Held, a macro knob snaps: clockwise full, anticlockwise off. Held + GLO: every macro off (as UTOPOTRONIK.HARSH) */
     if ((bdown >> B_ENV) & 1u) {
         ui.env_snap = 0; ui.env_came = 0;
         if (ui.page != PG_MACRO && ui.page != PG_MACRO2) { page_set(PG_MACRO); ui.env_came = 1; }
@@ -1038,8 +1038,9 @@ static void draw_land(void)
         for (int32_t gi = 0; gi < 12; gi++) {
             if (dr_grn_grains[gi] > 0u) {
                 int32_t gx = (int32_t)dr_grn_grains[gi] - 1;
-                int32_t gy = (LH / 2) + ((gi & 1) ? -6 - gi * 2 : 6 + gi * 2);
-                cv_rect(gx - 1, gy - 1, 3, 3, K_RUST);
+                int32_t gy = (LH / 2) - ((int32_t)dr_grn_gy[gi] * (LH / 2 - 6) / 127);
+                cv_rect(gx - 2, gy - 2, 4, 4, K_RUST);
+                cv_pset(gx, gy, K_BONE);
             }
         }
         int32_t g_w = 4 + (int32_t)C->L[2].swell * 38 / 127;
@@ -1119,7 +1120,7 @@ static void draw_knobs(void)
 
 
 /* ------------------------------------------------------------------------------------ the loading screen --- */
-/* The MONOEATER head (logo.h) in ink on the dark, MONODRONE in its green under it; fog drifting behind the head,
+/* The UTOPOTRONIK head (logo.h) in ink on the dark, ALVA in its green under it; fog drifting behind the head,
  * ash falling over everything, Geiger sparks, the picture tearing now and then. It comes up out of the dark, holds,
  * and falls away into the panel; anything pressed or turned ends it at once (and does what it does). The splash
  * (APP_SPLASH) is its first frame, still */
@@ -1211,7 +1212,7 @@ static void sys_screen(const char *tag, const char *big, uint16_t bigc, const ch
                 if (logo_bit(LOGO_INK, x, ly)) cv_pset(LOGO_X + x, y0 + y, K_INK);
         }
         {
-            int32_t x = cv_text(8, 4, &FONT_B, "MONODRONE", K_TOX);
+            int32_t x = cv_text(8, 4, &FONT_B, "ALVA", K_TOX);
             cv_text(x + 10, 6, &FONT_XS, tag, K_BONE);
             cv_rect(0, 24, 240, 1, K_LINE);
         }
