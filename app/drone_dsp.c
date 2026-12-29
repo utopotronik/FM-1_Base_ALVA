@@ -96,26 +96,47 @@ static void send_mpe_freq(float hz, uint8_t vel) {
     mpe_ch_note[v] = (uint8_t)bn;
 }
 
-#define NUM_SCALES 8
-static const char *SCALE_NAMES[NUM_SCALES] = {"CHROMATIC", "MINOR PENT", "SAKAMOTO", "NATURAL MIN", "DORIAN", "PHRYGIAN", "JUST-INT", "SLENDRO"};
+#define NUM_SCALES 16
+static const char *SCALE_NAMES[NUM_SCALES] = {
+    "CHROMATIC", "MINOR PENT", "SAKAMOTO", "HIRAJOSHI",
+    "IN-SEN", "NATURAL MIN", "DORIAN", "PHRYGIAN",
+    "MIXOLYDIAN", "LYDIAN DOM", "RAGA BHAIRAV", "RAGA TODI",
+    "WHOLE TONE", "JUST-INT", "BOHLEN-P", "SLENDRO"
+};
 static const uint8_t SCALE_SEMI[NUM_SCALES][12] = {
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
     {0, 0, 3, 3, 5, 5, 7, 7, 10, 10, 12, 12},
     {0, 2, 2, 5, 5, 7, 7, 10, 10, 12, 14, 14},
+    {0, 2, 2, 3, 3, 7, 7, 8, 8, 12, 12, 14},
+    {0, 1, 1, 5, 5, 7, 7, 10, 10, 12, 13, 13},
     {0, 2, 2, 3, 5, 5, 7, 8, 8, 10, 10, 12},
     {0, 2, 2, 3, 5, 5, 7, 9, 9, 10, 10, 12},
     {0, 1, 1, 3, 5, 5, 7, 8, 8, 10, 10, 12},
+    {0, 2, 2, 4, 5, 5, 7, 9, 9, 10, 10, 12},
+    {0, 2, 2, 4, 6, 6, 7, 9, 9, 10, 10, 12},
+    {0, 1, 1, 4, 5, 5, 7, 8, 8, 11, 11, 12},
+    {0, 1, 1, 3, 6, 6, 7, 8, 8, 11, 11, 12},
+    {0, 2, 2, 4, 4, 6, 6, 8, 8, 10, 10, 12},
     {0, 2, 2, 4, 5, 5, 7, 9, 9, 11, 11, 12},
+    {0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16},
     {0, 2, 2, 5, 5, 7, 7, 10, 10, 12, 14, 14}
 };
 static const float SCALE_RATIOS[NUM_SCALES][8] = {
     {1.0f, 1.059463f, 1.122462f, 1.189207f, 1.259921f, 1.334840f, 1.414214f, 1.498307f},
     {1.0f, 1.189207f, 1.334840f, 1.498307f, 1.781797f, 2.0f, 2.378414f, 2.669680f},
     {1.0f, 1.0666667f, 1.3333333f, 1.5f, 1.8f, 2.0f, 2.6666667f, 3.0f},
+    {1.0f, 1.122462f, 1.189207f, 1.498307f, 1.587401f, 2.0f, 2.244924f, 2.378414f},
+    {1.0f, 1.059463f, 1.334840f, 1.498307f, 1.781797f, 2.0f, 2.118926f, 2.669680f},
     {1.0f, 1.122462f, 1.189207f, 1.334840f, 1.498307f, 1.587401f, 1.781797f, 2.0f},
     {1.0f, 1.122462f, 1.189207f, 1.334840f, 1.498307f, 1.681793f, 1.781797f, 2.0f},
     {1.0f, 1.059463f, 1.189207f, 1.334840f, 1.498307f, 1.587401f, 1.781797f, 2.0f},
+    {1.0f, 1.122462f, 1.259921f, 1.334840f, 1.498307f, 1.681793f, 1.781797f, 2.0f},
+    {1.0f, 1.122462f, 1.259921f, 1.414214f, 1.498307f, 1.681793f, 1.781797f, 2.0f},
+    {1.0f, 1.066667f, 1.25f, 1.333333f, 1.5f, 1.6f, 1.875f, 2.0f},
+    {1.0f, 1.066667f, 1.185185f, 1.40625f, 1.5f, 1.6f, 1.875f, 2.0f},
+    {1.0f, 1.122462f, 1.259921f, 1.414214f, 1.587401f, 1.781797f, 2.0f, 2.244924f},
     {1.0f, 1.125f, 1.25f, 1.3333333f, 1.5f, 1.6666667f, 1.875f, 2.0f},
+    {1.0f, 1.08f, 1.1904762f, 1.2857143f, 1.4f, 1.5306122f, 1.6666667f, 1.8f},
     {1.0f, 1.148698f, 1.319508f, 1.515717f, 1.741101f, 2.0f, 2.297397f, 2.639016f}
 };
 uint8_t dr_get_scale(void) {
@@ -413,7 +434,7 @@ last_drum_mask = 0;
 if (t0 && lvl0 > 0.01f) { sub_env = 1.0f; sub_atk = 0.0f; sub_punch_env = 1.0f; if (last_note_ch1) midi_send_note_off(0u, last_note_ch1); int32_t n1 = (int32_t)floorf(69.0f + 12.0f * log2f(root_hz / 440.0f) + 0.5f); if (n1 < 24) n1 = 24; if (n1 > 60) n1 = 60; last_note_ch1 = (uint8_t)n1; midi_send_note_on(0u, last_note_ch1, (uint8_t)(lvl0 * 127.0f)); midi_send_note_on(9u, 36u, (uint8_t)(lvl0 * 120.0f)); last_drum_mask |= 1u; }
 if (t1 && lvl1 > 0.01f) { clk_env = 1.0f; dr_events++; if (last_note_ch2) midi_send_note_off(1u, last_note_ch2); last_note_ch2 = (uint8_t)(60u + (seq_step & 7u)); midi_send_note_on(1u, last_note_ch2, (uint8_t)(lvl1 * 127.0f)); uint8_t dn = (seq_step & 3u) == 2u ? 38u : 42u; midi_send_note_on(9u, dn, (uint8_t)(lvl1 * 115.0f)); last_drum_mask |= (dn == 38u) ? 2u : 4u; }
 if (t2 && lvl2 > 0.01f) { grn_spawn_timer = 0.0f; if (last_note_ch3) midi_send_note_off(2u, last_note_ch3); last_note_ch3 = (uint8_t)(48u + grn_slot * 3u + (seq_step & 3u)); midi_send_note_on(2u, last_note_ch3, (uint8_t)(lvl2 * 120.0f)); midi_send_note_on(9u, 39u, (uint8_t)(lvl2 * 105.0f)); last_drum_mask |= 8u; }
-if (t3 && lvl3 > 0.01f) { sin_env = 1.0f; if (scale_idx == 0) { saka_deg = harm_idx; saka_oct = 2u; } else { float mr = quantum_randf(); if (mr < 0.35f) saka_deg = (uint8_t)((saka_deg + 1u) & 7u); else if (mr < 0.65f) saka_deg = (uint8_t)((saka_deg + 7u) & 7u); else if (mr < 0.85f) saka_deg = (uint8_t)((saka_deg + 2u) & 7u); else saka_deg = harm_idx; saka_oct = (quantum_randf() < (0.25f + tension * 0.35f)) ? (uint8_t)(2u + ((uint8_t)(quantum_randf() * 3.0f))) : 2u; } float om = (scale_idx == 3) ? powf(3.0f, (float)(saka_oct - 1)) : (float)(1u << saka_oct); sin_cur_hz = root_hz * SCALE_RATIOS[scale_idx][saka_deg] * om; if (sin_cur_hz > 3500.0f) sin_cur_hz *= 0.5f; send_mpe_freq(sin_cur_hz, (uint8_t)(lvl3 * 122.0f)); }
+if (t3 && lvl3 > 0.01f) { sin_env = 1.0f; if (scale_idx == 0) { saka_deg = harm_idx; saka_oct = 2u; } else { float mr = quantum_randf(); if (mr < 0.35f) saka_deg = (uint8_t)((saka_deg + 1u) & 7u); else if (mr < 0.65f) saka_deg = (uint8_t)((saka_deg + 7u) & 7u); else if (mr < 0.85f) saka_deg = (uint8_t)((saka_deg + 2u) & 7u); else saka_deg = harm_idx; saka_oct = (quantum_randf() < (0.25f + tension * 0.35f)) ? (uint8_t)(2u + ((uint8_t)(quantum_randf() * 3.0f))) : 2u; } float om = (scale_idx == 14) ? powf(3.0f, (float)(saka_oct - 1)) : (float)(1u << saka_oct); sin_cur_hz = root_hz * SCALE_RATIOS[scale_idx][saka_deg] * om; if (sin_cur_hz > 3500.0f) sin_cur_hz *= 0.5f; send_mpe_freq(sin_cur_hz, (uint8_t)(lvl3 * 122.0f)); }
 }
 float inst_sub_hz = root_hz * (1.0f + 2.4f * sub_punch_env * sub_punch_env); sub_ph += inst_sub_hz * INV_SR; if (sub_ph >= 1.0f) sub_ph -= 1.0f; sub_punch_env *= 0.9972f; if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0018f * SR)); if (sub_atk > 1.0f) sub_atk = 1.0f; float raw_sub = sinf(TWO_PI * sub_ph) + 0.22f * sinf(TWO_PI * sub_ph * 2.0f) * sub_punch_env; float s_sub = fast_tanh(raw_sub * sub_env * sub_atk * (1.85f + p0_2 * 3.2f)) * lvl0 * 1.45f; sub_env *= sub_decay;
 float noise_raw = (quantum_randf() * 2.0f - 1.0f);
