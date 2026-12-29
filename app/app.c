@@ -599,7 +599,7 @@ static void chord_note(uint32_t note, int fresh)
     if (li == 0u) { C->L[0].p[0] = (uint8_t)clamp(((int32_t)note - 24) * 3, 0, 127); }
     else if (li == 1u) { C->L[1].p[1] = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
     else if (li == 2u) { C->L[2].pan = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
-    dr_layer_note((uint8_t)li, (uint8_t)note, 115u);
+    out_open = 1; dr_layer_note((uint8_t)li, (uint8_t)note, 115u);
     ui.focus = (int8_t)li;
     t[0] = 0;
     for (uint32_t j = 0; j < l->nv; j++) { note_name(l->note[j], nn); if (j) text_cat(t, " "); text_cat(t, nn); }
@@ -1276,7 +1276,7 @@ void app_frame(void)
     {
         static uint32_t frames;
         if (frames < 3u) frames++;
-        if (!out_open && frames >= 3u && any_on()) out_open = 1;    /* (MASTER read by the main loop by now) */
+        if (!out_open && frames >= 3u && (any_on() || ui.notekeys || midi_held)) out_open = 1;    /* (MASTER read by the main loop by now) */
     }
     if (intro_on) {
         uint32_t was_turned = ui.turned_at[0] ^ ui.turned_at[1] ^ ui.turned_at[2] ^ ui.turned_at[3];
