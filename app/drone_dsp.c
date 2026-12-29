@@ -322,7 +322,7 @@ void dr_render(float *lr, uint32_t n) {
     float grn_start_norm = (dr_ctl.L[2].tune < 64 ? (64 - dr_ctl.L[2].tune) : 0) * (1.0f / 64.0f) * 0.85f;
     float grn_end_norm   = 0.15f + (dr_ctl.L[2].glide * (1.0f / 127.0f)) * 0.85f;
     if (grn_end_norm <= grn_start_norm + 0.08f) grn_end_norm = grn_start_norm + 0.08f;
-    float lvl2 = on2 ? (dr_ctl.L[2].p[3] * (1.0f / 127.0f)) : 0.0f;
+    float lvl2 = on2 ? ((dr_ctl.L[2].p[3] > 0 ? dr_ctl.L[2].p[3] : 112) * (1.0f / 127.0f)) : 0.0f;
     uint8_t scale_idx = dr_get_scale();
     uint8_t harm_idx = (uint8_t)((dr_ctl.L[3].p[0] * 8) >> 7);
     if (harm_idx > 7) harm_idx = 7;

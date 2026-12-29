@@ -798,7 +798,7 @@ static void input(void)
         if (ui.fxmode) { ui.fxmode = 0; app_say("KEYS", "NOTES"); page_set(PG_LAYER); }   /* in FX mode, out of it to LAYER */
         else page_set(ui.page == PG_LAYER ? PG_SHAPE : ui.page == PG_SHAPE ? PG_OUT : PG_LAYER);
     }
-    if ((bdown >> B_EDIT) & 1u) page_set(ui.page == PG_SHAPE ? PG_LAYER : PG_SHAPE);
+    if ((bdown >> B_EDIT) & 1u) page_set(ui.page == PG_LAYER ? PG_SHAPE : ui.page == PG_SHAPE ? PG_OUT : PG_LAYER);
     /* ENV: pressed elsewhere, MACRO; let go on MACRO or MACRO 2 with nothing done, the next (MACRO, MACRO 2, GLOBAL).
      * Held, a macro knob snaps: clockwise full, anticlockwise off. Held + GLO: every macro off (as UTOPOTRONIK.HARSH) */
     if ((bdown >> B_ENV) & 1u) {
