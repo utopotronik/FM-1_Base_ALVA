@@ -298,7 +298,7 @@ static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
     {"TIME MS", "FDBK", "DLY MODE", "DLY SEND"}, {"GRAVITY", "SIZE", "MOD DEPTH", "MIX"}, {"BPM", "TIMBRE", "FILTER", "ROOM"},
-    {"MORPH", "PLACE", 0, 0}, {"DETUNE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", "DLY SEND", "BH VERB"}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
+    {"MORPH", "PLACE", 0, 0}, {"SCALE", "SUB", "HISS", "UNREST"}, {"LEVEL", "PAN", "DLY SEND", "BH VERB"}, {"ROT", "VAST", "NAUSEA", "STARVE"}, {0, 0, 0, 0}, {"TANGLE", "RUNAWAY", "RUNOFF", "DELUGE"}};
 static const char *const PUNCH_NAME[PU_N] = {"BURN", "VOID", "SHATTER", "WARBLE", "INFINITE", "SHIMMER DOWN", "THROW",
                                               "RING", "DECIMATE", "GATE", "SCREAM", "ROTATE"};
 /* a punch's own knobs, while its key is held (drone_dsp.c DR_PK_DEF) */
@@ -414,7 +414,7 @@ static uint8_t *knob_ref(uint32_t page, uint32_t k)
 static const char *knob_label(uint32_t page, uint32_t k)
 {
     if (page == PG_LAYER && ui.sel == 2u) { static const char *const GK1[4] = {"START", "END", "GRAIN MS", "DENSITY"}; return GK1[k]; }
-    if (page == PG_SHAPE && ui.sel == 2u) { static const char *const GK2[4] = {"TEXTURE", "SCATTER", "DRIFT", "EVOLVE"}; return GK2[k]; }
+    if (page == PG_SHAPE && ui.sel == 2u) { static const char *const GK2[4] = {"PITCH", "SCATTER", "DRIFT", "EVOLVE"}; return GK2[k]; }
     if (page == PG_LAYER && k < 3u) return ENG_K[C->L[cur()].engine][k];
     if (page == PG_PUNCH) return k < 4u && ui.pedit ? PUNCH_K[ui.pedit - 1u][k] : 0;
     return PAGE_K[page][k];
@@ -433,6 +433,7 @@ static void knob_value(uint32_t page, uint32_t k, char *t)
         text_cat(t, f);
         return;
     }
+    if (page == PG_GLOBAL && k == 0) { text_cat(t, dr_scale_name(dr_get_scale())); return; }
     if (page == PG_WEATHER && k == 0) { int_text(30 + v * 150 / 127, t); return; }
     if (page == PG_SHAPE && k == 0) {    /* semitones, one decimal: +-12 over 63 steps */
         int32_t d = (v - 64) * 120 / 63;
@@ -597,7 +598,7 @@ static void chord_note(uint32_t note, int fresh)
     dirty = 1;
     if (li == 0u) { C->L[0].p[0] = (uint8_t)clamp(((int32_t)note - 24) * 3, 0, 127); }
     else if (li == 1u) { C->L[1].p[1] = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
-    else if (li == 2u) { C->L[2].drift = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
+    else if (li == 2u) { C->L[2].pan = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
     dr_ext_note((uint8_t)note, 110u);
     ui.focus = (int8_t)li;
     t[0] = 0;
@@ -779,7 +780,7 @@ static void input(void)
         uint32_t play = kdown & ~ui.pkeys;
         int fresh = !ui.notekeys && !midi_held;
         for (k = 0; k < NKEYS; k++)
-            if ((play >> k) & 1u) { chord_note((uint32_t)clamp(53 + (int32_t)k + 12 * octave, 0, 127), fresh); fresh = 0; }
+            if ((play >> k) & 1u) { chord_note((uint32_t)dr_quantize_note((uint8_t)clamp(53 + (int32_t)k + 12 * octave, 0, 127)), fresh); fresh = 0; }
         ui.notekeys = (ui.notekeys | play) & keys;
         ui.pkeys &= keys;
         if (chord_layer >= 0) {

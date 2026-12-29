@@ -66,3 +66,4 @@ void dr_ext_note(uint8_t note, uint8_t vel);
 int dr_sysex_byte(uint8_t b);
 uint8_t dr_get_scale(void);
 const char *dr_scale_name(uint8_t idx);
+uint8_t dr_quantize_note(uint8_t raw_note);

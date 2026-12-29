@@ -96,20 +96,42 @@ static void send_mpe_freq(float hz, uint8_t vel) {
     mpe_ch_note[v] = (uint8_t)bn;
 }
 
-#define NUM_SCALES 5
-static const char *SCALE_NAMES[NUM_SCALES] = {"HARM", "SAKAMOTO", "JUST-INT", "BOHLEN-P", "SLENDRO"};
+#define NUM_SCALES 8
+static const char *SCALE_NAMES[NUM_SCALES] = {"CHROMATIC", "MINOR PENT", "SAKAMOTO", "NATURAL MIN", "DORIAN", "PHRYGIAN", "JUST-INT", "SLENDRO"};
+static const uint8_t SCALE_SEMI[NUM_SCALES][12] = {
+    {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
+    {0, 0, 3, 3, 5, 5, 7, 7, 10, 10, 12, 12},
+    {0, 2, 2, 5, 5, 7, 7, 10, 10, 12, 14, 14},
+    {0, 2, 2, 3, 5, 5, 7, 8, 8, 10, 10, 12},
+    {0, 2, 2, 3, 5, 5, 7, 9, 9, 10, 10, 12},
+    {0, 1, 1, 3, 5, 5, 7, 8, 8, 10, 10, 12},
+    {0, 2, 2, 4, 5, 5, 7, 9, 9, 11, 11, 12},
+    {0, 2, 2, 5, 5, 7, 7, 10, 10, 12, 14, 14}
+};
 static const float SCALE_RATIOS[NUM_SCALES][8] = {
-    {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f, 5.0f, 7.0f},
+    {1.0f, 1.059463f, 1.122462f, 1.189207f, 1.259921f, 1.334840f, 1.414214f, 1.498307f},
+    {1.0f, 1.189207f, 1.334840f, 1.498307f, 1.781797f, 2.0f, 2.378414f, 2.669680f},
     {1.0f, 1.0666667f, 1.3333333f, 1.5f, 1.8f, 2.0f, 2.6666667f, 3.0f},
+    {1.0f, 1.122462f, 1.189207f, 1.334840f, 1.498307f, 1.587401f, 1.781797f, 2.0f},
+    {1.0f, 1.122462f, 1.189207f, 1.334840f, 1.498307f, 1.681793f, 1.781797f, 2.0f},
+    {1.0f, 1.059463f, 1.189207f, 1.334840f, 1.498307f, 1.587401f, 1.781797f, 2.0f},
     {1.0f, 1.125f, 1.25f, 1.3333333f, 1.5f, 1.6666667f, 1.875f, 2.0f},
-    {1.0f, 1.08f, 1.1904762f, 1.2857143f, 1.4f, 1.5306122f, 1.6666667f, 1.8f},
     {1.0f, 1.148698f, 1.319508f, 1.515717f, 1.741101f, 2.0f, 2.297397f, 2.639016f}
 };
 uint8_t dr_get_scale(void) {
-    uint8_t idx = (uint8_t)((dr_ctl.L[3].tune * NUM_SCALES) >> 7);
+    uint8_t idx = (uint8_t)((dr_ctl.glob[GL_DETUNE] * NUM_SCALES) >> 7);
     return idx >= NUM_SCALES ? NUM_SCALES - 1 : idx;
 }
 const char *dr_scale_name(uint8_t idx) { return SCALE_NAMES[idx >= NUM_SCALES ? 0 : idx]; }
+uint8_t dr_quantize_note(uint8_t raw_note) {
+    uint8_t sc = dr_get_scale();
+    if (sc == 0u) return raw_note;
+    int32_t base = (int32_t)(raw_note / 12u) * 12;
+    uint8_t step = (uint8_t)(raw_note % 12u);
+    int32_t q = base + (int32_t)SCALE_SEMI[sc][step];
+    if (q > 127) q = 127;
+    return (uint8_t)q;
+}
 static uint32_t q_lfsr = 0xA17A2026u;
 static uint32_t q_pool = 0x55AA33CCu;
 static uint8_t q_bit_buf = 0;
@@ -221,6 +243,7 @@ int dr_sysex_byte(uint8_t b) {
 }
 void dr_ext_note(uint8_t note, uint8_t vel) {
     if (vel == 0) return;
+    note = dr_quantize_note(note);
     uint8_t sc = dr_get_scale();
     float root = 24.0f + (dr_ctl.L[0].p[0] * (1.0f / 127.0f)) * 44.0f;
     int32_t oct = ((int32_t)note / 12) - 3; if (oct < 0) oct = 0; if (oct > 4) oct = 4;
@@ -262,7 +285,7 @@ void dr_defaults(dr_ctl_t *c) {
     c->L[0].on = 1; c->L[0].p[0] = 35; c->L[0].p[1] = 65; c->L[0].p[2] = 40; c->L[0].p[3] = 108; c->L[0].dly_s = 0; c->L[0].verb_s = 12;
     c->L[1].on = 1; c->L[1].p[0] = 95; c->L[1].p[1] = 25; c->L[1].p[2] = 45; c->L[1].p[3] = 100; c->L[1].dly_s = 75; c->L[1].verb_s = 45;
     c->L[2].on = 1; c->L[2].p[0] = 0;  c->L[2].p[1] = 50; c->L[2].p[2] = 75; c->L[2].p[3] = 92;
-    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88; c->L[3].dly_s = 55; c->L[3].verb_s = 95; c->L[3].tune = 32;
+    c->L[3].on = 1; c->L[3].p[0] = 64; c->L[3].p[1] = 55; c->L[3].p[2] = 70; c->L[3].p[3] = 88; c->L[3].dly_s = 55; c->L[3].verb_s = 95; c->L[3].tune = 32; c->glob[GL_DETUNE] = 20;
     c->fx[FX_TONE] = 35;
     c->fx[FX_TIME] = 48;
     c->fx[FX_FDBK] = 62;
@@ -432,7 +455,7 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
                         float pit = 1.0f + (quantum_randf() - 0.5f) * grn_evol_norm * 0.85f;
                         if (grn_evol_norm > 0.65f && quantum_randf() < 0.25f) pit *= 0.5f;
                         grains[g].pos = pos_n * (float)(GRN_LEN - 16);
-                        grains[g].inc = pit * (0.08f + grn_tex_norm * 0.42f);
+                        grains[g].inc = pit * (0.5f + grn_tex_norm * 1.0f);
                         grains[g].phase = 0.0f;
                         grains[g].phase_inc = 1.0f / g_samps;
                         grains[g].pan = 0.5f + (quantum_randf() - 0.5f) * (0.3f + grn_scat_norm * 0.7f);
@@ -461,8 +484,8 @@ float win_lo = grn_start_norm * (float)(GRN_LEN - 2);
                 if (grains[g].phase >= 1.0f) grains[g].active = 0;
             }
         }
-s_grn_l *= lvl2 * 0.9f;
-s_grn_r *= lvl2 * 0.9f;
+s_grn_l = fast_tanh(s_grn_l * 2.2f) * lvl2 * 1.45f;
+        s_grn_r = fast_tanh(s_grn_r * 2.2f) * lvl2 * 1.45f;
 sin_ph_l += sin_cur_hz * INV_SR; if (sin_ph_l >= 1.0f) sin_ph_l -= 1.0f;
 sin_ph_2 += (sin_cur_hz * 2.0f) * INV_SR; if (sin_ph_2 >= 1.0f) sin_ph_2 -= 1.0f;
 float phase_shift = (phase_offset_ms * 0.001f) * sin_cur_hz;
