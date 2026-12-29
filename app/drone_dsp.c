@@ -262,7 +262,7 @@ int dr_sysex_byte(uint8_t b) {
     }
     return 0;
 }
-void dr_ext_note(uint8_t note, uint8_t vel) {
+void dr_layer_note(uint8_t layer, uint8_t note, uint8_t vel) {
     if (vel == 0) return;
     note = dr_quantize_note(note);
     uint8_t sc = dr_get_scale();
@@ -270,11 +270,33 @@ void dr_ext_note(uint8_t note, uint8_t vel) {
     int32_t oct = ((int32_t)note / 12) - 3; if (oct < 0) oct = 0; if (oct > 4) oct = 4;
     float hz = (sc == 0) ? (440.0f * powf(2.0f, ((float)note - 69.0f) * (1.0f / 12.0f))) : (root * SCALE_RATIOS[sc][note & 7u] * (float)(1u << oct));
     if (hz > 4000.0f) hz *= 0.5f;
-    sin_cur_hz = hz; sin_env = 0.4f + (float)vel * (0.6f / 127.0f);
-    send_mpe_freq(hz, vel);
-    if (dr_ctl.L[0].on) { sub_env = 0.85f; sub_atk = 0.0f; sub_punch_env = 0.9f; }
-    if (dr_ctl.L[1].on) { clk_env = 0.9f; dr_events++; }
-    if (dr_ctl.L[2].on) { grn_spawn_timer = 0.0f; }
+    float vnorm = 0.45f + (float)vel * (0.55f / 127.0f);
+    if (layer == 0u) {
+        sub_env = vnorm; sub_atk = 0.0f; sub_punch_env = 1.0f;
+    } else if (layer == 1u) {
+        clk_env = vnorm; dr_events++;
+    } else if (layer == 2u) {
+        grn_spawn_timer = 0.0f;
+        for (uint32_t b = 0; b < 3u; b++) {
+            for (uint32_t g = 0; g < MAX_GRAINS; g++) {
+                if (!grains[g].active) {
+                    grains[g].pos = (float)((note * 137u + b * 311u) % (GRN_LEN - 64u));
+                    grains[g].inc = 0.5f + (float)((note - 36) & 31) * 0.035f;
+                    grains[g].phase = 0.0f;
+                    grains[g].phase_inc = 1.0f / (0.14f * SR);
+                    grains[g].pan = 0.2f + 0.3f * (float)b;
+                    grains[g].active = 1;
+                    break;
+                }
+            }
+        }
+    } else {
+        sin_cur_hz = hz; sin_env = vnorm;
+        send_mpe_freq(hz, vel);
+    }
+}
+void dr_ext_note(uint8_t note, uint8_t vel) {
+    dr_layer_note(3u, note, vel);
 }
 float dr_punch_fade(uint8_t b) {
     float x = (float)b * (1.0f / 127.0f);
@@ -468,7 +490,7 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
             if (act < max_act) {
                 for (uint32_t g = 0; g < MAX_GRAINS; g++) {
                     if (!grains[g].active) {
-                        float g_samps = grn_size_ms * 0.001f * SR;
+                        float g_samps = grn_size_ms * 0.001f * SR; if (g_samps < 2646.0f) g_samps = 2646.0f;
                         float jitter = (quantum_randf() - 0.5f) * grn_scat_norm * span;
                         float pos_n = head_norm + jitter;
                         if (pos_n < grn_start_norm) pos_n = grn_start_norm;

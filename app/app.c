@@ -599,7 +599,7 @@ static void chord_note(uint32_t note, int fresh)
     if (li == 0u) { C->L[0].p[0] = (uint8_t)clamp(((int32_t)note - 24) * 3, 0, 127); }
     else if (li == 1u) { C->L[1].p[1] = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
     else if (li == 2u) { C->L[2].pan = (uint8_t)clamp(((int32_t)note - 36) * 2, 0, 127); }
-    dr_ext_note((uint8_t)note, 110u);
+    dr_layer_note((uint8_t)li, (uint8_t)note, 115u);
     ui.focus = (int8_t)li;
     t[0] = 0;
     for (uint32_t j = 0; j < l->nv; j++) { note_name(l->note[j], nn); if (j) text_cat(t, " "); text_cat(t, nn); }
