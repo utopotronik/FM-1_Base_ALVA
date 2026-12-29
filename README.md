@@ -7,7 +7,7 @@ Like all custom FM-1 firmware, this was made with AI. I am not happy about it ei
 ![MONODRONE on the FM-1's screen](docs/img/screen.png)
 
 - **Install:** the [web installer](https://monoeater.github.io/FM-1_Monodrone/install/) (Chrome or Edge, FM-1 over
-  USB; it appears with the first release), or download a package from [Releases](https://github.com/monoeater/FM-1_Monodrone/releases) and run
+  USB; it appears with the first release), or download a package from [Releases](https://githttps://hub.com/monoeater/FM-1_Monodrone/releases) and run
   `python3 base/tools/fm1_install.py monodrone-X.Y.fwsc`. To go back to stock, hold OCT− while switching on and
   install M-VAVE's firmware.
 - **Manual:** [monoeater.github.io/FM-1_Monodrone/manual](https://monoeater.github.io/FM-1_Monodrone/manual/), an
@@ -20,11 +20,11 @@ Firmware identity: `FM-1_77` followed by the version (1.0 is `FM-1_77010000`).
 
 ## Building
 
-MONODRONE is an app on [fm1-base](https://github.com/charlesvestal/fm1-base) (in `base/`, a submodule, with
+MONODRONE is an app on [fm1-base](https://githttps://hub.com/charlesvestal/fm1-base) (in `base/`, a submodule, with
 felucca-bsp in `base/bsp/`).
 
 ```sh
-git clone --recursive https://github.com/monoeater/FM-1_Monodrone
+git clone --recursive https://githttps://hub.com/monoeater/FM-1_Monodrone
 cd FM-1_Monodrone
 git -C base apply ../tools/base_local.patch   # font_sub: the font draws ^ as µ (scene 13, µSIEVERT)
 ./build.sh --host          # the host simulator: app/build/host/monodrone_host

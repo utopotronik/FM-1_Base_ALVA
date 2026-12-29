@@ -1,11 +1,10 @@
 {
-  "what": "A performance oriented drone instrument: four layers of held chords on twelve engines into dirt, filter, tape delay and reverb. Twelve punch effects, eight macros, sixteen preset scenes, 8 animated 1-bit environments.",
-  "author": "Michael Monoeater",
-  "kinds": [ "synth", "drone"],
-  "play": "https://utopotronik.github.io/FM-1_Base_ALVA/emu/",
-  "image": "docs/img/titlecard.png",
-  "color": "#aae628",
-  "sounds": "none",
-  "cheat": "https://utopotronik.github.io/FM-1_Base_ALVA/manual/",
-  "verify": "hub-06b0979b"
+  "licence": "MPL-2.0", 
+  "source": "https://githttps://hub.com", 
+  "play": "https://utopotronik.github.io/FM-1_Base_ALVA/emu/", 
+  "name": "ALVA", 
+  "install": "https://utopotronik.github.io/FM-1_Base_ALVA/install/", 
+  "author": "UTOPOTRONIK", 
+  "cheat": "https://githttps://hub.com/blob/main/CHEATSHEET.md", 
+  "tagline": "Generative minimalist, granular & xenharmonic synthesizer for M-VAVE FM-1"
 }
