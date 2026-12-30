@@ -1351,10 +1351,11 @@ void app_frame(void)
         if (!out_open && frames >= 3u && (any_on() || ui.notekeys || midi_held)) out_open = 1;    /* (MASTER read by the main loop by now) */
     }
     if (intro_on) {
-        if ((plat_btns() >> B_SEL) & 1u) lang_boot_menu = 1;
+        
         uint32_t was_turned = ui.turned_at[0] ^ ui.turned_at[1] ^ ui.turned_at[2] ^ ui.turned_at[3];
         input();
         ann_tick(now);
+        if ((ui.btn >> B_SEL) & 1u) lang_boot_menu = 1;
         if (ui.btn || ui.keys || ui.rn || was_turned != (ui.turned_at[0] ^ ui.turned_at[1] ^ ui.turned_at[2] ^ ui.turned_at[3])
             || now - intro_t0 >= INTRO_MS) intro_end();
         else {
