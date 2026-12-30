@@ -819,26 +819,27 @@ static void input(void)
             ui.pkeys |= bit;
         }
     }
+    if (sel_held) {
+        for (i = 0; i < DR_LAYERS; i++) {
+            uint32_t bbit = 1u << BK[i];
+            if ((kdown & bbit) && !(ui.pkeys & bbit)) {
+                dr_layer_t *l = &C->L[i];
+                char t[12] = "BAND ";
+                l->on = !l->on; dirty = 1;
+                if (l->on) armed |= (uint8_t)(1u << i);
+                t[5] = (char)('1' + i); t[6] = 0;
+                app_say(t, l->on ? "ACTIVE" : "MUTED");
+                ui.sel_used = 1;
+                ui.pkeys |= bbit;
+                ui.redraw = 1;
+            }
+        }
+    }
     if (save_held || sel_held || ((btn >> B_GLO) & 1u)) ui.pkeys |= kdown & black;
     /* every other key a note: the chord */
     {
         uint32_t play = kdown & ~ui.pkeys;
         int fresh = !ui.notekeys && !midi_held;
-        if (sel_held && play) {
-            static const uint8_t MUTE_KEYS[4] = {0, 2, 4, 5};
-            for (uint32_t bi = 0; bi < 4u; bi++) {
-                if ((play >> MUTE_KEYS[bi]) & 1u) {
-                    C->L[bi].on = !C->L[bi].on;
-                    if (C->L[bi].on) armed |= (uint8_t)(1u << bi);
-                    ui.sel_used = 1;
-                    char mt[12] = "BAND ";
-                    mt[5] = (char)('1' + bi); mt[6] = 0;
-                    app_say(mt, C->L[bi].on ? "ACTIVE" : "MUTED");
-                    ui.redraw = 1;
-                }
-            }
-            play = 0;
-        }
         for (k = 0; k < NKEYS; k++)
             if ((play >> k) & 1u) { chord_note((uint32_t)dr_quantize_note((uint8_t)clamp(53 + (int32_t)k + 12 * octave, 0, 127)), fresh); fresh = 0; }
         ui.notekeys = (ui.notekeys | play) & keys;
@@ -978,6 +979,7 @@ static void input(void)
     if (ui.fxmode) lb |= 1u << B_FX;
     for (i = 0; i < PU_N; i++) if ((C->punch >> i) & 1u) lk |= 1u << PUNCH_KEY[i];
     lk |= keys;
+    for (i = 0; i < DR_LAYERS; i++) if (!C->L[i].on) lk |= 1u << BK[i];
     if (C->freeze) lb |= 1u << B_ARP;
     if (C->capture) lb |= 1u << B_REC;
     if (any_on()) lb |= LED_PLAY_GREEN;
