@@ -1,3 +1,4 @@
+static uint8_t scope_mode = 0;
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Michael (ALVA) */
 /* ALVA's controls, screen and scenes. Part of fm1-base's unity build (after the platform: gfx.c, announce.c and
