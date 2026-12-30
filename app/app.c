@@ -795,7 +795,7 @@ static void input(void)
     }
 
     /* the buttons */
-    if ((bdown >> B_HOME) & 1u) ui.home_used = 0;
+    if ((bdown >> B_HOME) & 1u) { if (sel_held) { scope_mode ^= 1u; ui.sel_used = 1; ui.home_used = 1; app_say("VIEW", scope_mode ? "WAVEFORM" : "EUCLIDEAN"); ui.redraw = 1; } else ui.home_used = 0; }
     if (!((btn >> B_HOME) & 1u) && ((ui.btn >> B_HOME) & 1u) && !ui.home_used) {  /* HOME tapped: the layer's pages in turn; */
         if (ui.fxmode) { ui.fxmode = 0; app_say("KEYS", "NOTES"); page_set(PG_LAYER); }   /* in FX mode, out of it to LAYER */
         else page_set(ui.page == PG_LAYER ? PG_SHAPE : ui.page == PG_SHAPE ? PG_OUT : PG_LAYER);

@@ -349,11 +349,8 @@ void dr_defaults(dr_ctl_t *c) {
 }
 
 void dr_panic(void) {
-    sub_env = 0.0f; clk_env = 0.0f; sin_env = 0.0f;
-    memset(grains, 0, sizeof(grains));
-    memset(dly_buf_l, 0, sizeof(dly_buf_l));
-    memset(dly_buf_r, 0, sizeof(dly_buf_r));
-    memset(fdn_buf, 0, sizeof(fdn_buf)); for(uint8_t ch=0;ch<16;ch++) midi_send_cc(ch,123u,0u); memset(mpe_ch_note,0,sizeof(mpe_ch_note)); last_note_ch1=last_note_ch2=last_note_ch3=last_drum_mask=0;
+    sub_env = 0.0f; clk_env = 0.0f; sin_env = 0.0f; live_grn_hold = 0.0f;
+    memset(grains, 0, sizeof(grains)); for(uint8_t ch=0;ch<16;ch++) midi_send_cc(ch,123u,0u); memset(mpe_ch_note,0,sizeof(mpe_ch_note)); last_note_ch1=last_note_ch2=last_note_ch3=last_drum_mask=0;
 }
 
 void dr_init(void) {
