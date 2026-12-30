@@ -98,10 +98,10 @@ static void send_mpe_freq(float hz, uint8_t vel) {
 
 #define NUM_SCALES 16
 static const char *SCALE_NAMES[NUM_SCALES] = {
-    "CHROMATIC", "MINOR PENT", "SAKAMOTO", "HIRAJOSHI",
-    "IN-SEN", "NATURAL MIN", "DORIAN", "PHRYGIAN",
-    "MIXOLYDIAN", "LYDIAN DOM", "RAGA BHAIRAV", "RAGA TODI",
-    "WHOLE TONE", "JUST-INT", "BOHLEN-P", "SLENDRO"
+    "CHROM", "MINPEN", "SAKAMO", "HIRAJO",
+    "IN-SEN", "NATMIN", "DORIAN", "PHRYG",
+    "MIXOLY", "LYDDOM", "BHAIRA", "TODI",
+    "WHLTON", "JUST-I", "BOHLEN", "SLENDR"
 };
 static const uint8_t SCALE_SEMI[NUM_SCALES][12] = {
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11},
