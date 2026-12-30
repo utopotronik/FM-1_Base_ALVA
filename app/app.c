@@ -414,6 +414,7 @@ static uint8_t *knob_ref(uint32_t page, uint32_t k)
 static const char *knob_label(uint32_t page, uint32_t k)
 {
     if (page == PG_LAYER && ui.sel == 2u) { static const char *const GK1[4] = {"START", "END", "GRAIN MS", "DENSITY"}; return GK1[k]; }
+    if (page == PG_SHAPE && ui.sel == 0u) { static const char *const SK2[4] = {"DENSITY", "RATE DIV", "PUNCH", "CHAOS"}; return SK2[k]; }
     if (page == PG_SHAPE && ui.sel == 2u) { static const char *const GK2[4] = {"PITCH", "SCATTER", "DRIFT", "EVOLVE"}; return GK2[k]; }
     if (page == PG_LAYER && k < 3u) return ENG_K[C->L[cur()].engine][k];
     if (page == PG_PUNCH) return k < 4u && ui.pedit ? PUNCH_K[ui.pedit - 1u][k] : 0;
