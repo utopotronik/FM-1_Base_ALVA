@@ -494,7 +494,8 @@ float scan_hz = 0.05f + grn_drift_norm * 1.15f;
         uint32_t max_act = 1u + (uint32_t)(grn_dens_norm * 11.0f);
         float grain_rate = 0.35f + grn_dens_norm * 11.5f;
         grn_spawn_timer -= grain_rate * INV_SR;
-        if (grn_spawn_timer <= 0.0f && lvl2 > 0.01f) {
+        if (!on2) { for (uint32_t g = 0; g < MAX_GRAINS; g++) grains[g].active = 0; lvl2 *= 0.990f; }
+        if (grn_spawn_timer <= 0.0f && on2 && lvl2 > 0.01f) {
             grn_spawn_timer += 1.0f;
             uint32_t act = 0;
             for (uint32_t g = 0; g < MAX_GRAINS; g++) if (grains[g].active) act++;

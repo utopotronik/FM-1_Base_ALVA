@@ -1054,7 +1054,29 @@ static void draw_land(void)
         cv_pset(gx, LH / 2 - 2, K_ASH);
         cv_pset(gx, LH / 2 + 2, K_ASH);
     }
-    if (ui.sel == 2u) {
+    if (scope_mode) {
+        int32_t prev_y = LH / 2;
+        for (int32_t wx = 0; wx < 240; wx++) {
+            uint32_t si = ((uint32_t)wx * 64u) / 240u;
+            int32_t v = dr_scope[si & 63u];
+            int32_t wy = (LH / 2) - (v * (LH / 2 - 8) / 127);
+            if (wy < 4) wy = 4;
+            if (wy > LH - 5) wy = LH - 5;
+            int32_t y0 = wy < (LH / 2) ? wy : (LH / 2);
+            int32_t y1 = wy > (LH / 2) ? wy : (LH / 2);
+            if (y1 > y0) cv_rect(wx, y0, 1, y1 - y0, K_LINE);
+            if (wx > 0) {
+                int32_t ly0 = prev_y < wy ? prev_y : wy;
+                int32_t ly1 = prev_y > wy ? prev_y : wy;
+                cv_rect(wx, ly0, 1, ly1 - ly0 + 1, K_BONE);
+            } else {
+                cv_pset(wx, wy, K_BONE);
+            }
+            prev_y = wy;
+        }
+        cv_rect(3, 3, 56, 13, K_PANEL);
+        cv_text(6, 4, &FONT_T, "WAVEFORM", K_BONE);
+    } else if (ui.sel == 2u) {
         static const char *const SLOT_NAMES[8] = {"A1:SINE", "A2:HUM", "A3:STAT", "A4:GLAS", "B1:USR1", "B2:USR2", "B3:USR3", "B4:USR4"};
         uint8_t sl = (uint8_t)((C->L[2].p[0] * 8u) >> 7);
         if (sl > 7u) sl = 7u;

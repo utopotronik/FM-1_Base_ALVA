@@ -1,47 +1,47 @@
-# MONODRONE
+# ALVA // UTOPOTRONIK
 
-A drone instrument for the M-VAVE FM-1. Four layers of held chords from one of twelve engines run into dirt, filter, tape delay and reverb. There is no sequencer. Set things running, bend them live, move between sixteen scenes, each with its own animated 1-bit place. Twelve punch effects on the keys, eight macros.
+**Quantum Frequency & Audiovisual Performance Instrument**  
+*Engineered by Utopotronik Industrial Acoustic Lab — Open Source (MPL-2.0)*
 
-Like all custom FM-1 firmware, this was made with AI. I am not happy about it either, but here we are.
+> *"Recovered from a deep-subsurface acoustic anomaly, the ALVA artifact does not generate music—it translates physical pressure, Euclidean time-lattices, and xenoharmonic interference into audible matter."*  
+> — Read the full archival dossier in **[LORE.md](LORE.md)**
 
-![MONODRONE on the FM-1's screen](docs/img/screen.png)
+- **Web Emulator, Firmware Installer & USB-C Sample Loader:** [utopotronik.github.io/FM-1_Base_ALVA](https://github.io)
+- **Source Repository:** [https://github.com](https://github.com)
 
-- **Install:** the [web installer](https://monoeater.github.io/FM-1_Monodrone/install/) (Chrome or Edge, FM-1 over
-  USB; it appears with the first release), or download a package from [Releases](https://githttps://hub.com/monoeater/FM-1_Monodrone/releases) and run
-  `python3 base/tools/fm1_install.py monodrone-X.Y.fwsc`. To go back to stock, hold OCT− while switching on and
-  install M-VAVE's firmware.
-- **Manual:** [monoeater.github.io/FM-1_Monodrone/manual](https://monoeater.github.io/FM-1_Monodrone/manual/), an
-  interactive panel with every control, page, macro, punch, engine and scene (source in `docs/manual/`). As PDFs, 11
-  landscape A4 pages: [screen](docs/MONODRONE-manual.pdf) (dark) and [print](docs/MONODRONE-manual-print.pdf) (light).
-- **Try it:** the [browser emulator](https://monoeater.github.io/FM-1_Monodrone/emu/).
-- **I will do nothing good with your money:** [But I promise to try](https://ko-fi.com/michael_monoeater).
+---
 
-Firmware identity: `FM-1_77` followed by the version (1.0 is `FM-1_77010000`).
+## The Alien Artifact (Lore & Design Philosophy)
 
-## Building
+Every hardware and software incarnation of **ALVA** is modeled after a recovered non-terrestrial acoustic monolith documented in **[LORE.md](LORE.md)**. Instead of traditional subtractive synthesis or linear piano-roll sequencing, ALVA operates across **4 parallel physical strata** driven by hardware electrical entropy (Von Neumann extractor + Markov chains):
 
-MONODRONE is an app on [fm1-base](https://githttps://hub.com/charlesvestal/fm1-base) (in `base/`, a submodule, with
-felucca-bsp in `base/bsp/`).
+1. **Band 1 — SUB-BASS:** Physical sub-harmonic generator (22–52 Hz) with sub-octave reinforcement, 808/Alva Noto pitch-drop transient, and Euclidean/Markov pulse engine (`DENSITY`, `RATE DIV`, `PUNCH`, `CHAOS`).
+2. **Band 2 — CLICK-FX:** Resonant FM micro-impulses, electrostatic clicks, and sample-rate decimation.
+3. **Band 3 — GRANULAR:** 12-grain real-time granular processor with 240px waveform display, moving playhead, 2D grain cloud, and 8 memory slots (`A1–A4` synthetic + `B1–B4` user WAV/MP3 via USB-C SysEx).
+4. **Band 4 — SCALE / SINE-L/R:** Stereo phase-offset sine and harmonic bell engine with a global 16-scale quantizer (*Chromatic, Minor Pentatonic, Sakamoto, Hirajoshi, In-Sen, Natural Minor, Dorian, Phrygian, Mixolydian, Lydian Dominant, Bhairav, Todi, Whole Tone, Just Intonation, Bohlen-Pierce, Slendro*) routing both internal audio and 5-channel MIDI / 6-voice MPE (±48 semitones).
+
+### Master FX, Dual Display & 13-Language Glyph Renderer
+- **Tape Delay & VOID Blackhole Reverb:** Per-band sends (`EDIT x2 -> OUT`) feeding a modulated tape delay and 8-line FDN spatial reverb (`GRAVITY`, `SIZE`, `MOD DEPTH`, `MIX`) with natural decay tails on `STOP` and `QUANTUM LOCK` freeze on `ARP`.
+- **Dual Display (`SEL + HOME`):** Instantly toggles between the **16-Step Euclidean Geometric Circle** (`EUCLIDEAN`) and the **Live Master Oscilloscope** (`WAVEFORM`).
+- **13 Languages & Native `8x10` Glyph Renderer (`ON + SEL` at boot or `ENV x3 -> GLOBAL -> K4 LANG`):** Supports 4 Latin languages (*English, Italiano, Deutsch, Español*) and 9 native bitmap glyph sets (*Nihongo, Zhongwen, Hanguel, Russkiy, Devanagari, Norse Runes, Klingon, Vulcan, Dune*).
+
+---
+
+## Ecosystem Roadmap
+
+1. **ALVA FM-1 Reference Firmware (`app/`):** Portable hardware firmware for M-VAVE FM-1 (`.fwsc` and iOS RemoteFM1 `.rfm1` packages) + WebAssembly browser emulator (`docs/`).
+2. **ALVA for iPadOS / iOS (`ipad/`):** Native SwiftUI application sharing the exact C DSP core (`app/drone_dsp.c`), 120fps Metal shader visualizer, and bidirectional CoreMIDI over USB-C.
+3. **ALVA Tactile Controller (Raspberry Pi Pico 2W):** Boutique physical controller inspired by the recovered artifact, featuring rotary encoders, tactile switches, OLED telemetry, and USB-C / BLE-MIDI.
+4. **ALVA Flagship Monolith (Raspberry Pi 5):** Standalone hardware instrument with studio-grade audio outputs, direct HDMI vector/shader visual output, and 5-pin DIN MIDI IN/OUT.
+
+---
+
+## Building & Credits
+
+Built on `fm1-base` and `felucca-bsp` (derived from *Felucca* by Leo Kuroshita / Hügelton Instruments, and *MONODRONE* by Michael Monoeater). Licensed under **MPL-2.0** (see [LICENSE](LICENSE)).
 
 ```sh
-git clone --recursive https://githttps://hub.com/monoeater/FM-1_Monodrone
-cd FM-1_Monodrone
-git -C base apply ../tools/base_local.patch   # font_sub: the font draws ^ as µ (scene 13, µSIEVERT)
-./build.sh --host          # the host simulator: app/build/host/monodrone_host
-sh tests/run_tests.sh      # its scripted tests (app/tests/)
-./build.sh                 # the firmware: app/build/monodrone.fwsc (JieLi toolchain: base/tools/get_toolchain.sh,
-                           # and AC79_SDK pointing at a JieLi AC79 SDK checkout)
+./build.sh --host          # Build host simulator
+sh tests/run_tests.sh      # Run automated test suite
+./build.sh                 # Build FM-1 firmware (.fwsc) via JieLi AC79 toolchain
 ```
-
-Releases are built and attested on GitHub by the shared FM-1 builder (`.github/workflows/release.yml`): push a tag
-`vX.Y` and the workflow builds, tests, attests and publishes the release, then the site on GitHub Pages.
-
-- `app/` the firmware: `app.c` (controls, pages, scenes, screen), `drone_dsp.c` (the sound), `land.h` (the places)
-- `app/tests/` scripted tests for the host simulator
-- `tools/` offline renderers and the stress test; `art/frames/` every place's frames to edit
-- `docs/manual/` the manual; `NOTES.md` the design notes and the log of every version
-
-## Licence
-
-MPL-2.0 (see `LICENSE`). Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments).
-Fonts: Barlow (SIL OFL 1.1). M-VAVE and FM-1 are trademarks of their owners; MONODRONE is not affiliated with M-VAVE.
