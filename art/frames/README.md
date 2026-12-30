@@ -1,4 +1,4 @@
-# MONODRONE scene strip: frames for editing
+# ALVA scene strip: frames for editing
 
 Each scene has a folder `NN_NAME_place`. Everything is 240 x 88, 1-bit, **white = ink** (as on the screen, light on dark).
 

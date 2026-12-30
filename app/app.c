@@ -293,7 +293,7 @@ void app_init(void)
 enum { PG_LAYER, PG_SHAPE, PG_MIX, PG_PAN, PG_DIRT, PG_FILTER, PG_DELAY, PG_REVERB, PG_WEATHER, PG_SCENE, PG_GLOBAL, PG_OUT, PG_MACRO, PG_PUNCH, PG_MACRO2, NPG };
 static const char *const PAGE_NAME[NPG] = {"PERFORM", "TIME/PHS", "MIXER", "PAN/FLD", "BISCUIT", "FILTER", "DELAY", "BLACKHOLE", "COHESION", "MEMORY", "QUANTUM", "MASTER", "MACRO", "IMPULSE", "MACRO 2"};
 static const char *const ENG_NAME[DR_ENGINES] = {"SUB", "CLK", "GRN", "SIN", "SUB-2", "CLK-2", "GRN-2", "SIN-2", "PULSE", "HARM", "NOISE", "VOID"};
-static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"SLOT A/B", "POS", "DENSITY"}, {"HARM", "PHASE", "SWELL"}};
+static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"}};
 static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
@@ -1064,20 +1064,42 @@ static void draw_land(void)
         int_text(50 + (int32_t)C->L[2].drift * 150 / 127, nb); text_cat(ginfo, nb); text_cat(ginfo, "%");
         cv_text(132, 4, &FONT_T, ginfo, K_BONE);
     } else {
-    int32_t prev_y = LH / 2;
-    for (int32_t i = 0; i < 64; i++) {
-        int32_t s = dr_scope[i];
-        int32_t x = i * 240 / 63;
-        int32_t y = (LH / 2) - (s * (LH / 2 - 6) / 127);
-        int32_t y0 = prev_y < y ? prev_y : y;
-        int32_t h = (prev_y < y ? y - prev_y : prev_y - y) + 1;
-        cv_rect(x, y0, 2, h, K_BONE);
-        prev_y = y;
-        int32_t s_quad = dr_scope[(i + 16) & 63];
-        int32_t lx = 120 + (s * 42 / 127);
-        int32_t ly = (LH / 2) - (s_quad * (LH / 2 - 8) / 127);
-        cv_rect(lx, ly, 2, 2, K_BONE);
+    static const int8_t COS16[16] = {0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38};
+    static const int8_t SIN16[16] = {-100, -92, -71, -38, 0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92};
+    uint8_t sel_b = ui.sel < 4u ? ui.sel : 0u;
+    uint16_t mask = dr_euc_mask[sel_b];
+    uint8_t cur_s = dr_euc_step & 15u;
+    int32_t rad = (LH / 2) - 9;
+    int32_t hits = 0;
+    for (int32_t d = 0; d < 64; d++) {
+        int32_t a16 = d >> 2;
+        int32_t cx = 120 + (COS16[a16] * rad / 100);
+        int32_t cy = (LH / 2) + (SIN16[a16] * rad / 100);
+        cv_pset(cx, cy, K_ASH);
     }
+    for (int32_t s = 0; s < 16; s++) {
+        int32_t nx = 120 + (COS16[s] * rad / 100);
+        int32_t ny = (LH / 2) + (SIN16[s] * rad / 100);
+        int is_hit = (mask >> s) & 1u;
+        int is_cur = (s == (int32_t)cur_s);
+        if (is_hit) hits++;
+        if (is_cur) {
+            for (int32_t t = 0; t <= 16; t++) cv_pset(120 + (nx - 120) * t / 16, (LH / 2) + (ny - (LH / 2)) * t / 16, K_RUST);
+        }
+        if (is_hit && is_cur) cv_rect(nx - 4, ny - 4, 9, 9, K_RUST);
+        else if (is_hit) cv_rect(nx - 3, ny - 3, 7, 7, K_BONE);
+        else if (is_cur) cv_rect(nx - 2, ny - 2, 5, 5, K_RUST);
+        else cv_rect(nx - 1, ny - 1, 3, 3, K_ASH);
+    }
+    for (int32_t i = 0; i < 32; i++) {
+        int32_t s = dr_scope[i * 2];
+        int32_t sq = dr_scope[((i * 2) + 16) & 63];
+        cv_pset(120 + (s * (rad - 10) / 127), (LH / 2) - (sq * (rad - 10) / 127), K_BONE);
+    }
+    char eb[16] = "E["; char nb[8];
+    int_text(hits, nb); text_cat(eb, nb); text_cat(eb, "/16]");
+    cv_rect(3, 3, 44, 13, K_PANEL);
+    cv_text(6, 4, &FONT_T, eb, K_BONE);
     }
     if (C->freeze) {
         int32_t fw = text_w(&FONT_T, "QUANTUM LOCK") + 8;

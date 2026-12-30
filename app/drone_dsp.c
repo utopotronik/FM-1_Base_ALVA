@@ -46,6 +46,8 @@ volatile int8_t dr_grn_wave[240];
 volatile uint8_t dr_grn_grains[12];
 volatile int8_t dr_grn_gy[12];
 volatile uint8_t dr_grn_cursor[3];
+volatile uint8_t dr_euc_step = 0;
+volatile uint16_t dr_euc_mask[4] = {0x0101u, 0x5555u, 0x0842u, 0x0410u};
 
 const uint8_t DR_PK_DEF[PU_N][4] = {
     {90, 40, 20, 10}, {100, 80, 60, 20}, {110, 90, 70, 15}, {60, 80, 50, 20},
@@ -637,6 +639,19 @@ dr_meter[1] = (uint8_t)(pk1 * 255.0f);
 dr_meter[2] = (uint8_t)(pk2 * 255.0f);
 dr_meter[3] = (uint8_t)(pk3 * 255.0f);
 dr_meter[4] = (uint8_t)(pk_tot * 255.0f);
+    dr_euc_step = seq_step & 15u;
+    uint8_t sh0 = 1u + (uint8_t)((dr_ctl.L[0].tune * 7u) >> 7);
+    uint8_t sh1 = 3u + (uint8_t)((dr_ctl.L[1].p[1] * 11u) >> 7);
+    uint8_t sh2 = 2u + (uint8_t)((dr_ctl.L[2].p[2] * 9u) >> 7);
+    uint8_t sh3 = 2u + (uint8_t)((dr_ctl.L[3].p[2] * 10u) >> 7);
+    uint16_t m0 = 0, m1 = 0, m2 = 0, m3 = 0;
+    for (uint8_t st = 0; st < 16u; st++) {
+        if (euclid_hit(st, 16u, sh0, (uint8_t)(markov_state * 3u))) m0 |= (uint16_t)(1u << st);
+        if (euclid_hit(st, 16u, sh1, 2u)) m1 |= (uint16_t)(1u << st);
+        if (euclid_hit(st, 16u, sh2, 1u)) m2 |= (uint16_t)(1u << st);
+        if (euclid_hit(st, 16u, sh3, 4u)) m3 |= (uint16_t)(1u << st);
+    }
+    dr_euc_mask[0] = m0; dr_euc_mask[1] = m1; dr_euc_mask[2] = m2; dr_euc_mask[3] = m3;
     for (uint32_t w = 0; w < 240u; w++) {
         uint32_t s0 = (w * GRN_LEN) / 240u;
         uint32_t s1 = ((w + 1u) * GRN_LEN) / 240u;

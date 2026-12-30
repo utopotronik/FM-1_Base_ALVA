@@ -28,6 +28,6 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]{1,2}\.[0-9]{1,2}(\.[0-9]{1,2})?(-[A-Za-z0-9]+)?$ ]] || { echo "bad version: $VERSION"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "MONODRONE $VERSION"
+          git tag -a "v$VERSION" -m "ALVA $VERSION"
           git push origin "v$VERSION"
           gh workflow run release.yml --ref "v$VERSION"

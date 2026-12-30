@@ -56,6 +56,8 @@ extern volatile int8_t dr_grn_wave[240];
 extern volatile uint8_t dr_grn_grains[12];
 extern volatile int8_t dr_grn_gy[12];
 extern volatile uint8_t dr_grn_cursor[3];
+extern volatile uint8_t dr_euc_step;
+extern volatile uint16_t dr_euc_mask[4];
 
 void dr_defaults(dr_ctl_t *c);
 void dr_init(void);

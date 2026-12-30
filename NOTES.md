@@ -1,4 +1,4 @@
-# MONODRONE
+# ALVA
 
 A drone instrument for the FM-1: four layers of drone, each a latched chord of up to four voices on one of twelve
 engines, into one effects chain (dirt, filter, tape delay, reverb), with three punch effects and a GLOBAL page. It
@@ -13,15 +13,15 @@ FM-1, and the CPU guard is still there.
 ## Quick start
 
 1. Listen to `demos/engines/` (one MP3 per engine), `demos/punches/` (each punch over a scene: 3 s before, 4 s held, 3 s after) and `demos/` (one per factory scene).
-2. Flash `builds/monodrone.fwsc`.
+2. Flash `builds/alva.fwsc`.
 3. Press **PLAY**: the scene swells in. Play chords on the keys (they latch), turn **ALGO** for the engine and
    **PRESET** for the scene, and tap **FX** to make the keys switch the punches (tap again for notes).
 
 ## Flash it
 
-`builds/monodrone.fwsc` is always the newest; `-L1`..`-L5` are kept so you can step back.
+`builds/alva.fwsc` is always the newest; `-L1`..`-L5` are kept so you can step back.
 
-    py -3.12 \\wsl.localhost\Ubuntu\home\michael\Felucca\tools\fm1_install.py --force C:\Users\Michael\Monodrone\builds\monodrone.fwsc
+    py -3.12 \\wsl.localhost\Ubuntu\home\michael\Felucca\tools\fm1_install.py --force C:\Users\Michael\Monodrone\builds\alva.fwsc
 
 To get back to stock: hold **OCT-** while you switch it on, then install M-VAVE's V15 or any other firmware.
 
@@ -39,7 +39,7 @@ To get back to stock: hold **OCT-** while you switch it on, then install M-VAVE'
 | **K1-K4** | The page's four controls |
 | **HOME** | The selected layer's own pages, one per press: LAYER (the engine's three controls + LEVEL), SHAPE, OUT (LEVEL, PAN). Holding HOME and turning SELECT steps through them too. Turning SELECT to a new layer goes back to LAYER. |
 | **EDIT** | SHAPE: TUNE, GLIDE, SWELL, DRIFT |
-| **ENV** | MACRO, MACRO 2, GLOBAL in turn (from any other page, MACRO; it moves on when you let go). **Hold ENV and turn a macro knob** to snap it: clockwise to full, anticlockwise off. **ENV + GLO**: every macro off. MACRO 2: TANGLE, the layers that are on modulating each other in a ring (1 → 2 → 3 → 4 → 1, skipping the ones off): the lower half lets each layer's loudness move the next one's K1, the top half adds ring modulation by the next one's sound. Then three from MONOEATER.HARSH: RUNAWAY (every feedback pushed toward screaming: HOWL feedback and excitation, SCRAPE's metal, ROT's feedback, filter resonance, delay feedback, and the output fed back into the dirt through a short wandering line; at full it screams by itself), STARVE (a dying supply: layers sputter out, pitches sag and waver, CRUSH up, and past a quarter the whole output drops out now and then), DELUGE (a bubbling, hammered sub at the lowest note's pitch folded into 40-75 Hz under a pinned, scooped, wide wall; the sweep and UNREST calmed). Every macro's last 40 % goes further, and the level is held within about 1 dB. MACRO: four knobs that each move many settings at once, on top of yours (0 = off): ROT (drive, crush, downsampling, dirt mix), VAST (bigger, wetter reverb; longer, wetter echoes), NAUSEA (detune, unrest, drift, faster and deeper weather), WEIGHT (sub up, filter, reverb and echoes darker). Not saved: they're for playing. GLOBAL: DETUNE (every voice and layer pulled apart, so they rub and beat), SUB (a sine an octave or two under the lowest note sounding), HISS (tape hiss, 50 Hz mains hum, the odd crackle), UNREST (each voice's pitch and level unsteady, plus tape flutter and dropouts on the delay) |
+| **ENV** | MACRO, MACRO 2, GLOBAL in turn (from any other page, MACRO; it moves on when you let go). **Hold ENV and turn a macro knob** to snap it: clockwise to full, anticlockwise off. **ENV + GLO**: every macro off. MACRO 2: TANGLE, the layers that are on modulating each other in a ring (1 → 2 → 3 → 4 → 1, skipping the ones off): the lower half lets each layer's loudness move the next one's K1, the top half adds ring modulation by the next one's sound. Then three from UTOPOTRONIK.HARSH: RUNAWAY (every feedback pushed toward screaming: HOWL feedback and excitation, SCRAPE's metal, ROT's feedback, filter resonance, delay feedback, and the output fed back into the dirt through a short wandering line; at full it screams by itself), STARVE (a dying supply: layers sputter out, pitches sag and waver, CRUSH up, and past a quarter the whole output drops out now and then), DELUGE (a bubbling, hammered sub at the lowest note's pitch folded into 40-75 Hz under a pinned, scooped, wide wall; the sweep and UNREST calmed). Every macro's last 40 % goes further, and the level is held within about 1 dB. MACRO: four knobs that each move many settings at once, on top of yours (0 = off): ROT (drive, crush, downsampling, dirt mix), VAST (bigger, wetter reverb; longer, wetter echoes), NAUSEA (detune, unrest, drift, faster and deeper weather), WEIGHT (sub up, filter, reverb and echoes darker). Not saved: they're for playing. GLOBAL: DETUNE (every voice and layer pulled apart, so they rub and beat), SUB (a sine an octave or two under the lowest note sounding), HISS (tape hiss, 50 Hz mains hum, the odd crackle), UNREST (each voice's pitch and level unsteady, plus tape flutter and dropouts on the delay) |
 | **GLO** | MIX (four levels), press again for PAN. Hold GLO and tap white keys 1-4 to bring layers in or out. |
 | **LFO** | WEATHER: SPEED, and how far the weather moves each layer's TIMBRE (its K1), the FILTER and the ROOM (delay and reverb). Press again for SCENE (MORPH, PLACE). |
 | **PLAY** | The scene's layers in or out |
@@ -59,7 +59,7 @@ While a punch's key is held, K1-K3 are its own controls and K4 is its FADE: the 
 | Key | Punch | What it does | Held: K1, K2, K3 (K4: FADE) |
 | --- | --- | --- | --- |
 | F#3 | BURN | crushed fuzz, held to the incoming level | FUZZ, BITS |
-| G#3 | VOID | a held wash like MONOEATER's: the first half second pours into the reverb, then it holds forever and the dry falls away; release and it fades out | SOAK, DRY, DARK |
+| G#3 | VOID | a held wash like UTOPOTRONIK's: the first half second pours into the reverb, then it holds forever and the dry falls away; release and it fades out | SOAK, DRY, DARK |
 | A#3 | SHATTER | glitch slices of the last moment, sometimes reversed | SIZE, REPEAT, REVERSE |
 | C#4 | WARBLE | a slow, soft pulse: a gentle wow and a dip in level and brightness every ~6 s, easing in | RATE, DEPTH, WOW |
 | D#4 | INFINITE | a black hole: the longer you hold it, the more everything is pulled down into a darkening, slowing, endless smear and the dry disappears | FALL, DARK, DRAG |
@@ -115,7 +115,7 @@ PULSE is gone.
 | 16 | OMEGA | SCRAPE, HUM, GEIGER, ROT; an industrial room | factory |
 
 L13 upgrades saved scenes: a slot 9-16 still as the factory left it becomes its new scene; one you saved over keeps
-your sound and takes the new name. (The name font draws µ for ^.) **Saved L1-L4 scenes don't carry over** (the format changed for chords); MONODRONE starts
+your sound and takes the new name. (The name font draws µ for ^.) **Saved L1-L4 scenes don't carry over** (the format changed for chords); ALVA starts
 from the factory set.
 
 ## If it crashes
@@ -125,13 +125,13 @@ reads it over USB; the installer page's "Report a problem" shows it too.
 
 ## The choices I made
 
-- **Base: fm1-base + felucca-bsp** (the base Loom and Frasil use), not fm1_open/MONOEATER. fm1_open's binary
+- **Base: fm1-base + felucca-bsp** (the base Loom and Frasil use), not fm1_open/UTOPOTRONIK. fm1_open's binary
   engine fills the flash and leaves about 3 KB free. fm1-base starts empty: the whole firmware is about 120 KB, and
-  big buffers have a 336 KB RAM pool (MONODRONE uses 243 KB of it). It also has a host simulator, so I could test
-  the panel and render audio and screenshots overnight. Your MONOEATER folder is untouched.
+  big buffers have a 336 KB RAM pool (ALVA uses 243 KB of it). It also has a host simulator, so I could test
+  the panel and render audio and screenshots overnight. Your UTOPOTRONIK folder is untouched.
 - **Float DSP only.** felucca-bsp's `docs/CPU.md` documents an AC79 fault: inlined 64-bit integer multiplies next
-  to 16-bit loads corrupt registers now and then, and the firmware crashes. MONOEATER's `audio_output.c` does
-  exactly that (int64 multiplies plus int16 buffers). If MONOEATER ever crashes at random, that's a likely suspect.
+  to 16-bit loads corrupt registers now and then, and the firmware crashes. UTOPOTRONIK's `audio_output.c` does
+  exactly that (int64 multiplies plus int16 buffers). If UTOPOTRONIK ever crashes at random, that's a likely suspect.
 - **Two cores.** Core 1 renders layers 3 and 4. Some FM-1s misread RAM on the second core, so it is built with the
   fallback: after a failure it drops to one core until power-off. The header then shows `1C` next to the load %.
 - **Licence: MPL-2.0** for the app, so Bluetooth could be added later. fm1-base is MPL-2.0 too.
@@ -143,8 +143,8 @@ reads it over USB; the installer page's "Report a problem" shows it too.
 WSL/Linux, with the JieLi toolchain (`base/tools/get_toolchain.sh`) and the three AC79 SDK files you copied:
 
     git submodule update --init --recursive
-    AC79_SDK=/mnt/c/Users/Michael/Monodrone/_import/sdk-tree ./build.sh     # firmware: app/build/monodrone.fwsc
-    ./build.sh --host && app/build/host/monodrone_host app/tests/basic.txt app/build/host   # the simulator
+    AC79_SDK=/mnt/c/Users/Michael/Monodrone/_import/sdk-tree ./build.sh     # firmware: app/build/alva.fwsc
+    ./build.sh --host && app/build/host/alva_host app/tests/basic.txt app/build/host   # the simulator
 
 `AC79_SDK` must point at a folder laid out like the SDK: `cpu/wl82/tools/uboot.boot`, `cpu/wl82/tools/cfg_tool.bin`
 and `cpu/wl82/tools/cfg/eq_cfg_hw.bin`. `_import/sdk-tree/` has that layout.
@@ -154,7 +154,7 @@ and `cpu/wl82/tools/cfg/eq_cfg_hw.bin`. `_import/sdk-tree/` has that layout.
 ## Flash map
 
 The scenes are saved at 0xD4000-0xD5FFF, in the data area the Felucca-family firmwares share. Saving there can
-overwrite another firmware's data at those addresses (Loom's sample bank lives near there). MONODRONE only reads
+overwrite another firmware's data at those addresses (Loom's sample bank lives near there). ALVA only reads
 its own records (magic `MDNO`), so another firmware's data never confuses it.
 
 ## Log
@@ -166,7 +166,7 @@ its own records (magic `MDNO`), so another firmware's data never confuses it.
 - L25: rename a scene: SAVE pressed twice, K1 the cursor, K2 the letter, SAVE keeps it.
 - L24: BUNKER redrawn as an old train tunnel deep underground: a ribbed concrete vault running to a bright far end, a water stain, lamps along the crown (they flicker, one now and then dies), rails, rusted racks of boxes down both sides, a wooden X-braced door in the left wall, and a pile of junk in the near left (stacked boxes, a plank crate, sacks, a bucket, a pipe, rubble) dark against the light. Frame folders renamed with the scenes' new names.
 - L23: five scenes renamed: WISHGRNT is INFECTUM, PSYKOSYS is SOYLENT, STRAND is ABYSS, DIVIDE is FROST, ANNEX is OMEGA. A saved scene still carrying an old name takes the new one (its sound is kept).
-- L22: rebuilt on the latest fm1-base (c8e0599, 185 commits on: newer FM-1 flash chips (UC25HQ80) and loaders, the fast install, installers' identity fixes, the update loader writing resources). Nothing in MONODRONE changed.
+- L22: rebuilt on the latest fm1-base (c8e0599, 185 commits on: newer FM-1 flash chips (UC25HQ80) and loaders, the fast install, installers' identity fixes, the update loader writing resources). Nothing in ALVA changed.
 - L21: a seventh place, CHANNEL: a city's concrete drainage channel under an expressway (lit beam and railings, dark blocks with a few windows, a sign on a lattice), the wall stained and sprayed, two rusted pipes curving out of it and running down to the ground. Scene 11 uses it. PLACE (SCENE page K2) now moves one place a click. Places stored place*16+8 (store v10, earlier saves read); once you SAVE in L21, L20 and earlier start from the factory scenes.
 - L20: DUNES reworked: the mounds scattered and lopsided (small and crowded far off, big near, overlapping); the standing figure a silhouette after the film (side-on facing right, head turned to us, collar up, long coat), the two at the door walking, all with a thin lit outline so they hold against the dark.
 - L19: REACTOR, BUNKER and FACTORY redrawn in the same style, so all six places match: REACTOR's towers lit and ringed with stains, the block, the sarcophagus slope and the striped stack, wind streaks; BUNKER under a big earth mound, its face lit from the left, graffiti and the zone's mark, coiled wire, a bent mast; FACTORY's high windows full of light, lit trusses and columns, the floor going away.
@@ -174,8 +174,8 @@ its own records (magic `MDNO`), so another firmware's data never confuses it.
 - L17: PEAKS and CONTROL redrawn in the reference's style (big white masses on black, one light from the left, lit faces cracked and shadow faces hatched, 50 % checker for the middle tones): PEAKS one range tapering off to the right with a lower ridge in front, cumulus heaps drifting behind, wind streaks, pines in mist; CONTROL with pale socket walls, the core's big tiled disc, the curving window wall and a hatched console.
 - L16: a sixth place, CONTROL: the reactor's dead control room (walls of empty dial sockets, the core's round mimic board losing tiles and still blinking, curved consoles, rods hanging; the lights stutter now and then). Scene 13 uses it; PLACE (SCENE page) reaches it. Saved scenes keep their places (store v9); once you SAVE in L16, L15 and earlier start from the factory scenes.
 - L15: names tidied so no two controls share one: MACRO's SPACE is VAST and UNREST is NAUSEA (GLOBAL keeps UNREST); WEATHER's TONE / SPACE are TIMBRE / ROOM; HIVE's DETUNE is BEAT (GLOBAL keeps DETUNE).
-- L14: hold ENV and turn a macro knob: full or off at once; ENV + GLO: every macro off (both from MONOEATER.HARSH). ENV moves on when let go.
-- L13: scenes 9-16 their own (WISHGRNT, MEATGRND, REMOTE, PSYKOSYS, µSIEVERT, STRAND, DIVIDE, ANNEX; saves upgraded). The macros' top 40 % more extreme (ROT ruined, VAST endless, NAUSEA seasick, WEIGHT buried), level held. MACRO 2 K2-K4: RUNAWAY, STARVE, DELUGE from MONOEATER.HARSH.
+- L14: hold ENV and turn a macro knob: full or off at once; ENV + GLO: every macro off (both from UTOPOTRONIK.HARSH). ENV moves on when let go.
+- L13: scenes 9-16 their own (WISHGRNT, MEATGRND, REMOTE, PSYKOSYS, µSIEVERT, STRAND, DIVIDE, ANNEX; saves upgraded). The macros' top 40 % more extreme (ROT ruined, VAST endless, NAUSEA seasick, WEIGHT buried), level held. MACRO 2 K2-K4: RUNAWAY, STARVE, DELUGE from UTOPOTRONIK.HARSH.
 - L12: FADE in seconds, 0-10 s, the same for every punch, in and out alike. Saves from L9-L11 get the punches' starting fades.
 - L11: K4 is FADE on every punch's held page (both ways, saved). L11 reads L9/L10 saves; once you SAVE in L11, L10 and earlier start from the factory scenes.
 - L10: HOME presses step through the layer's pages; SELECT to a new layer starts on LAYER. MACRO 2 page with TANGLE (cross-modulation between the layers that are on).
@@ -188,7 +188,7 @@ its own records (magic `MDNO`), so another firmware's data never confuses it.
 
 ## Housekeeping
 
-- `_import/` holds what I needed overnight: the MONOEATER snapshot I read, a partial copy of the AC79 SDK (the copy
+- `_import/` holds what I needed overnight: the UTOPOTRONIK snapshot I read, a partial copy of the AC79 SDK (the copy
   you stopped, about 300 MB, safe to delete), `sdk3/` (the three files) and `sdk-tree/` (those three in the SDK's
   layout, for building). It also has the `md_sync*.tgz` files I used to copy work across, which you can delete. I
   couldn't delete anything in your folders myself.
@@ -227,7 +227,7 @@ its own records (magic `MDNO`), so another firmware's data never confuses it.
 ## L33: HOME leaves FX mode
 - HOME tapped in FX mode: FX mode off (KEYS NOTES), the LAYER page; latched punches carry on. Test: homefx.txt.
 
-## L34: output level matched to MONOEATER.NOISE and HARSH (2026-12-01; release as v1.6)
+## L34: output level matched to UTOPOTRONIK.NOISE and HARSH (2026-12-01; release as v1.6)
 - An output leveller after the MACRO trim: +2.5 dB lift (OUT_LIFT 1.33), loud passages held to OUT_CEIL 0.45 (mean |x|,
   highs counted double so squeals are held as hard as lows). MACRO trims softened (MT_K 0.25). SCREAM held to 2.4x the
   layers' level (was 1.6; it fell 7 dB under the leveller).
