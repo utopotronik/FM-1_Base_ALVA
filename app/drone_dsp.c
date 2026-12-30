@@ -207,7 +207,7 @@ typedef struct {
     uint8_t active;
 } grain_t;
 static grain_t grains[MAX_GRAINS];
-static float grn_spawn_timer = 0.0f, grn_scan_ph = 0.0f;
+static float grn_spawn_timer = 0.0f, grn_scan_ph = 0.0f, live_grn_pit = 1.0f, live_grn_hold = 0.0f, clk_live_hz = 1200.0f, clk_live_ph = 0.0f;
 
 #define DLY_MAX 44100
 static int16_t dly_buf_l[DLY_MAX];
@@ -274,8 +274,10 @@ void dr_layer_note(uint8_t layer, uint8_t note, uint8_t vel) {
     if (layer == 0u) {
         sub_env = vnorm; sub_atk = 0.0f; sub_punch_env = 1.0f;
     } else if (layer == 1u) {
-        clk_env = vnorm; dr_events++;
+        clk_live_hz = hz * 2.0f; clk_env = vnorm; dr_events++;
     } else if (layer == 2u) {
+        live_grn_pit = powf(2.0f, ((float)note - 60.0f) * (1.0f / 12.0f));
+        live_grn_hold = 0.85f;
         grn_spawn_timer = 0.0f;
         for (uint32_t b = 0; b < 3u; b++) {
             for (uint32_t g = 0; g < MAX_GRAINS; g++) {
@@ -393,7 +395,7 @@ void dr_render(float *lr, uint32_t n) {
     uint8_t harm_idx = (uint8_t)((dr_ctl.L[3].p[0] * 8) >> 7);
     if (harm_idx > 7) harm_idx = 7;
     float phase_offset_ms = (dr_ctl.L[3].p[1] * (1.0f / 127.0f)) * 14.0f;
-    float lvl3 = on3 ? (dr_ctl.L[3].p[3] * (1.0f / 127.0f)) : 0.0f;
+    float lvl3 = (on3 || sin_env > 0.002f) ? ((dr_ctl.L[3].p[3] > 8 ? dr_ctl.L[3].p[3] : 108) * (1.0f / 127.0f)) : 0.0f;
     float tension = (dr_ctl.glob[GL_UNREST] > dr_ctl.macro[MC_UNREST] ? dr_ctl.glob[GL_UNREST] : dr_ctl.macro[MC_UNREST]) * (1.0f / 127.0f);
     uint8_t freeze = dr_ctl.freeze;
     uint8_t capture = dr_ctl.capture;
@@ -463,8 +465,9 @@ float noise_raw = (quantum_randf() * 2.0f - 1.0f);
 float hp = noise_raw - clk_prev + 0.88f * clk_hp;
 clk_prev = noise_raw;
 clk_hp = hp;
-float s_clk = hp * clk_env;
-float clk_decay = 0.965f + p1_1 * 0.032f;
+clk_live_ph += clk_live_hz * INV_SR; if (clk_live_ph >= 1.0f) clk_live_ph -= 1.0f;
+float s_clk = (hp * 0.65f + sinf(TWO_PI * clk_live_ph) * 0.55f) * clk_env;
+float clk_decay = 0.985f + p1_1 * 0.013f;
 clk_env *= clk_decay;
 if (p1_2 > 0.03f) {
 if (++crush_cnt >= crush_step) {
