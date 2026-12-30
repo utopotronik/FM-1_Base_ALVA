@@ -332,7 +332,7 @@ void app_init(void)
 enum { PG_LAYER, PG_SHAPE, PG_MIX, PG_PAN, PG_DIRT, PG_FILTER, PG_DELAY, PG_REVERB, PG_WEATHER, PG_SCENE, PG_GLOBAL, PG_OUT, PG_MACRO, PG_PUNCH, PG_MACRO2, NPG };
 static const char *const PAGE_NAME[NPG] = {"PERFORM", "TIME/PHS", "MIXER", "PAN/FLD", "BISCUIT", "FILTER", "DELAY", "BLACKHOLE", "COHESION", "MEMORY", "QUANTUM", "MASTER", "MACRO", "IMPULSE", "MACRO 2"};
 static const char *const ENG_NAME[DR_ENGINES] = {"SUB", "CLK", "GRN", "SIN", "SUB-2", "CLK-2", "GRN-2", "SIN-2", "PULSE", "HARM", "NOISE", "VOID"};
-static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"TONE", "PULSE", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"}};
+static const char *const ENG_K[DR_ENGINES][3] = {{"SUB HZ", "RELEASE", "DRIVE"}, {"PITCH", "DECAY", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"PITCH", "DECAY", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"},{"SUB HZ", "RELEASE", "DRIVE"}, {"PITCH", "DECAY", "CRUSH"}, {"HARM", "PHASE", "SWELL"}, {"HARM", "PHASE", "SWELL"}};
 static const char *const PAGE_K[NPG][4] = {
     {0, 0, 0, "LEVEL"}, {"START", "END", "GRAIN MS", "PITCH"}, {"SUB LVL", "CLK LVL", "GRN LVL", "SIN LVL"},
     {"PAN 1", "PAN 2", "PAN 3", "PAN 4"}, {"DRIVE", "CRUSH", "RATE", "MIX"}, {"CUTOFF", "RESO", "MODE", "SWEEP"},
@@ -824,6 +824,21 @@ static void input(void)
     {
         uint32_t play = kdown & ~ui.pkeys;
         int fresh = !ui.notekeys && !midi_held;
+        if (sel_held && play) {
+            static const uint8_t MUTE_KEYS[4] = {0, 2, 4, 5};
+            for (uint32_t bi = 0; bi < 4u; bi++) {
+                if ((play >> MUTE_KEYS[bi]) & 1u) {
+                    C->L[bi].on = !C->L[bi].on;
+                    if (C->L[bi].on) armed |= (uint8_t)(1u << bi);
+                    ui.sel_used = 1;
+                    char mt[12] = "BAND ";
+                    mt[5] = (char)('1' + bi); mt[6] = 0;
+                    app_say(mt, C->L[bi].on ? "ACTIVE" : "MUTED");
+                    ui.redraw = 1;
+                }
+            }
+            play = 0;
+        }
         for (k = 0; k < NKEYS; k++)
             if ((play >> k) & 1u) { chord_note((uint32_t)dr_quantize_note((uint8_t)clamp(53 + (int32_t)k + 12 * octave, 0, 127)), fresh); fresh = 0; }
         ui.notekeys = (ui.notekeys | play) & keys;
@@ -1129,6 +1144,27 @@ static void draw_land(void)
         text_cat(ginfo, "ms PT:");
         int_text(50 + (int32_t)C->L[2].drift * 150 / 127, nb); text_cat(ginfo, nb); text_cat(ginfo, "%");
         cv_text(132, 4, &FONT_T, ginfo, K_BONE);
+    } else if (ui.sel == 1u) {
+        int32_t m1 = (int32_t)dr_meter[1];
+        int32_t hz = 180 + ((int32_t)C->L[1].p[0] * (int32_t)C->L[1].p[0] * 5000) / (127 * 127);
+        int32_t dec_ms = 4 + ((int32_t)C->L[1].p[1] * 240) / 127;
+        for (int32_t px = 4; px < 236; px += 4) {
+            int32_t dist = px - 120; if (dist < 0) dist = -dist;
+            int32_t env_h = (m1 * (LH / 2 - 8)) / 255;
+            int32_t h = env_h - (dist * env_h / 120);
+            if (h < 1) h = 1;
+            uint32_t col = (h > 6) ? K_RUST : K_ASH;
+            cv_rect(px, (LH / 2) - h, 2, h * 2, col);
+        }
+        int32_t bar_w = (m1 * 228) / 255;
+        cv_rect(6, LH - 10, 228, 5, K_PANEL);
+        if (bar_w > 0) cv_rect(6, LH - 10, bar_w, 5, K_RUST);
+        char cinfo[24]; char nb[8];
+        cinfo[0] = 0; text_cat(cinfo, "CLK ");
+        int_text(hz, nb); text_cat(cinfo, nb); text_cat(cinfo, "HZ  ");
+        int_text(dec_ms, nb); text_cat(cinfo, nb); text_cat(cinfo, "MS");
+        cv_rect(3, 3, 128, 13, K_PANEL);
+        cv_text(6, 4, &FONT_T, cinfo, K_BONE);
     } else {
     static const int8_t COS16[16] = {0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38};
     static const int8_t SIN16[16] = {-100, -92, -71, -38, 0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92};
