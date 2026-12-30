@@ -401,7 +401,7 @@ void dr_render(float *lr, uint32_t n) {
     float tension = (dr_ctl.glob[GL_UNREST] > dr_ctl.macro[MC_UNREST] ? dr_ctl.glob[GL_UNREST] : dr_ctl.macro[MC_UNREST]) * (1.0f / 127.0f);
     uint8_t freeze = dr_ctl.freeze;
     uint8_t capture = dr_ctl.capture;
-    float root_hz = 24.0f + p0_0 * 44.0f;
+    float root_hz = 22.0f + p0_0 * 30.0f;
     float sub_decay = 0.9985f + powf(p0_1, 0.45f) * 0.001485f;
     if (dr_ctl.L[0].p[2] != prev_cc_sub) { prev_cc_sub = dr_ctl.L[0].p[2]; midi_send_cc(0u, 1u, prev_cc_sub); }
     if (dr_ctl.L[1].p[2] != prev_cc_clk) { prev_cc_clk = dr_ctl.L[1].p[2]; midi_send_cc(1u, 12u, prev_cc_clk); }
@@ -443,7 +443,7 @@ void dr_render(float *lr, uint32_t n) {
                 else if (r < (0.85f + tension * 0.12f)) markov_state = 2;
                 else markov_state = 3;
                 uint8_t hits_clk = (uint8_t)(2 + tension * 10.0f);
-                uint8_t sub_hits = 1u + (uint8_t)((dr_ctl.L[0].tune * 7u) >> 7); uint8_t sub_div = (dr_ctl.L[0].glide < 32) ? 4u : (dr_ctl.L[0].glide < 64) ? 2u : 1u; float sub_prob = 0.25f + (dr_ctl.L[0].drift * (0.75f / 127.0f)); t0 = ((seq_step % sub_div) == 0u) && euclid_hit(seq_step / sub_div, 16, sub_hits, (uint8_t)(markov_state * 3u)) && (quantum_randf() < sub_prob);
+                uint8_t sub_hits = 2u + (uint8_t)((dr_ctl.L[0].tune * 6u) >> 7); uint8_t sub_div = (dr_ctl.L[0].glide < 24) ? 2u : 1u; float sub_prob = 0.55f + (dr_ctl.L[0].drift * (0.45f / 127.0f)); t0 = ((seq_step % sub_div) == 0u) && euclid_hit(seq_step / sub_div, 16, sub_hits, (uint8_t)(markov_state * 3u)) && (quantum_randf() < sub_prob);
                 t1 = euclid_hit(seq_step, 16, hits_clk, 1) && (markov_state == 2 || quantum_randf() < tension);
                 t2 = euclid_hit(seq_step, 12, 3, 2) && (markov_state == 3 || quantum_randf() < 0.35f);
                 t3 = (scale_idx == 0) ? (seq_step == 0 || (seq_step == 8 && tension > 0.5f)) : (euclid_hit(seq_step, 16, (uint8_t)(2 + tension * 6.0f), 3) && (quantum_randf() < (0.45f + tension * 0.5f)));
@@ -462,7 +462,16 @@ if (t1 && on1 && lvl1 > 0.01f) { clk_env = 1.0f; dr_events++; if (last_note_ch2)
 if (t2 && lvl2 > 0.01f) { grn_spawn_timer = 0.0f; if (last_note_ch3) midi_send_note_off(2u, last_note_ch3); last_note_ch3 = (uint8_t)(48u + grn_slot * 3u + (seq_step & 3u)); midi_send_note_on(2u, last_note_ch3, (uint8_t)(lvl2 * 120.0f)); midi_send_note_on(9u, 39u, (uint8_t)(lvl2 * 105.0f)); last_drum_mask |= 8u; }
 if (t3 && on3 && lvl3 > 0.01f) { sin_env = 1.0f; if (scale_idx == 0) { saka_deg = harm_idx; saka_oct = 2u; } else { float mr = quantum_randf(); if (mr < 0.35f) saka_deg = (uint8_t)((saka_deg + 1u) & 7u); else if (mr < 0.65f) saka_deg = (uint8_t)((saka_deg + 7u) & 7u); else if (mr < 0.85f) saka_deg = (uint8_t)((saka_deg + 2u) & 7u); else saka_deg = harm_idx; saka_oct = (quantum_randf() < (0.25f + tension * 0.35f)) ? (uint8_t)(2u + ((uint8_t)(quantum_randf() * 3.0f))) : 2u; } float om = (scale_idx == 14) ? powf(3.0f, (float)(saka_oct - 1)) : (float)(1u << saka_oct); sin_cur_hz = root_hz * SCALE_RATIOS[scale_idx][saka_deg] * om; if (sin_cur_hz > 3500.0f) sin_cur_hz *= 0.5f; send_mpe_freq(sin_cur_hz, (uint8_t)(lvl3 * 122.0f)); }
 }
-float inst_sub_hz = root_hz * (1.0f + 2.4f * sub_punch_env * sub_punch_env); sub_ph += inst_sub_hz * INV_SR; if (sub_ph >= 1.0f) sub_ph -= 1.0f; sub_punch_env *= 0.9972f; if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0018f * SR)); if (sub_atk > 1.0f) sub_atk = 1.0f; float raw_sub = sinf(TWO_PI * sub_ph) + 0.22f * sinf(TWO_PI * sub_ph * 2.0f) * sub_punch_env; float s_sub = fast_tanh(raw_sub * sub_env * sub_atk * (1.85f + p0_2 * 3.2f)) * lvl0 * 1.45f; sub_env *= sub_decay;
+float punch_amt = 0.5f + (dr_ctl.L[0].swell * (2.8f / 127.0f));
+        float inst_sub_hz = root_hz * (1.0f + punch_amt * sub_punch_env * sub_punch_env);
+        sub_ph += inst_sub_hz * INV_SR; if (sub_ph >= 1.0f) sub_ph -= 1.0f;
+        sub_punch_env *= 0.9985f;
+        if (sub_atk < 1.0f) sub_atk += (1.0f / (0.0015f * SR));
+        if (sub_atk > 1.0f) sub_atk = 1.0f;
+        float sub_boost = 0.35f + (dr_ctl.glob[GL_SUB] * (0.65f / 127.0f));
+        float raw_sub = sinf(TWO_PI * sub_ph) * 1.15f + sinf(TWO_PI * sub_ph * 0.5f) * sub_boost + 0.18f * sinf(TWO_PI * sub_ph * 2.0f) * sub_punch_env;
+        float s_sub = fast_tanh(raw_sub * sub_env * sub_atk * (2.1f + p0_2 * 3.6f)) * lvl0 * 1.85f;
+        sub_env *= sub_decay;
 float noise_raw = (quantum_randf() * 2.0f - 1.0f);
 float hp = noise_raw - clk_prev + 0.88f * clk_hp;
 clk_prev = noise_raw;
@@ -640,7 +649,7 @@ dr_meter[2] = (uint8_t)(pk2 * 255.0f);
 dr_meter[3] = (uint8_t)(pk3 * 255.0f);
 dr_meter[4] = (uint8_t)(pk_tot * 255.0f);
     dr_euc_step = seq_step & 15u;
-    uint8_t sh0 = 1u + (uint8_t)((dr_ctl.L[0].tune * 7u) >> 7);
+    uint8_t sh0 = 2u + (uint8_t)((dr_ctl.L[0].tune * 6u) >> 7);
     uint8_t sh1 = 3u + (uint8_t)((dr_ctl.L[1].p[1] * 11u) >> 7);
     uint8_t sh2 = 2u + (uint8_t)((dr_ctl.L[2].p[2] * 9u) >> 7);
     uint8_t sh3 = 2u + (uint8_t)((dr_ctl.L[3].p[2] * 10u) >> 7);
