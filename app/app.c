@@ -23,11 +23,19 @@ static const uint8_t GLYPHS[9][8][10] = {
     {{0x08,0x14,0x22,0x41,0x7F,0x08,0x08,0x1C,0x00,0x00},{0x3E,0x41,0x41,0x3E,0x08,0x14,0x22,0x41,0x00,0x00},{0x7F,0x02,0x04,0x38,0x04,0x02,0x7F,0x00,0x00,0x00},{0x1C,0x22,0x41,0x49,0x41,0x22,0x1C,0x00,0x00,0x00},{0x08,0x08,0x7F,0x08,0x1C,0x2A,0x49,0x00,0x00,0x00},{0x41,0x22,0x14,0x08,0x08,0x14,0x22,0x41,0x00,0x00},{0x7E,0x40,0x5C,0x44,0x5C,0x40,0x7E,0x00,0x00,0x00},{0x18,0x24,0x42,0x42,0x24,0x18,0x08,0x7F,0x00,0x00}},
     {{0x00,0x3C,0x42,0x18,0x24,0x42,0x3C,0x00,0x00,0x00},{0x7E,0x02,0x3C,0x40,0x3E,0x02,0x7C,0x00,0x00,0x00},{0x18,0x24,0x5A,0x42,0x5A,0x24,0x18,0x00,0x00,0x00},{0x04,0x0E,0x1B,0x31,0x60,0x7F,0x00,0x00,0x00,0x00},{0x3E,0x40,0x3C,0x02,0x3C,0x40,0x3E,0x00,0x00,0x00},{0x08,0x1C,0x3E,0x7F,0x1C,0x1C,0x1C,0x00,0x00,0x00},{0x42,0x66,0x5A,0x42,0x42,0x42,0x42,0x00,0x00,0x00},{0x1C,0x22,0x40,0x4E,0x42,0x22,0x1C,0x00,0x00,0x00}}
 };
-static void draw_alien_label(int32_t x, int32_t y, uint32_t str_id, uint16_t col) {
+static uint32_t label_hash(const char *s) {
+    uint32_t h = 2166136261u;
+    if (!s) return 0u;
+    for (; *s; s++) { h ^= (uint8_t)(*s); h *= 16777619u; }
+    return h;
+}
+static void draw_alien_text(int32_t x, int32_t y, const char *s, uint16_t col) {
     uint8_t set = (uint8_t)(alva_lang - 4u);
+    uint32_t h = label_hash(s);
     if (set >= 9u) set = 0u;
+    if (!s || !s[0]) return;
     for (int32_t ch = 0; ch < 4; ch++) {
-        uint8_t gidx = (uint8_t)((str_id * 3u + (uint32_t)ch * 5u + set) & 7u);
+        uint8_t gidx = (uint8_t)(((h >> (ch * 4)) + (uint32_t)ch * 3u + set) & 7u);
         for (int32_t r = 0; r < 10; r++) {
             uint8_t row = GLYPHS[set][gidx][r];
             for (int32_t c = 0; c < 8; c++) {
@@ -36,7 +44,60 @@ static void draw_alien_label(int32_t x, int32_t y, uint32_t str_id, uint16_t col
         }
     }
 }
-static inline const char *tr(uint32_t id) { return alva_lang < 4u ? LANG_LATIN[alva_lang][id] : ""; }
+static inline const char *tr(uint32_t id) { return LANG_LATIN[alva_lang < 4u ? alva_lang : 0u][id]; }
+static const char *tr_all_labels(const char *en) {
+    static const char *const DICT[][4] = {
+        {"SUB HZ", "FREQ SUB", "SUB HZ", "FREQ SUB"},
+        {"RELEASE", "RILASCIO", "AUSKLANG", "LIBERAR"},
+        {"DRIVE", "SATURA", "VERZERR", "SATURAR"},
+        {"PITCH", "INTONAZ", "TONHOHE", "TONO"},
+        {"DECAY", "DECADIM", "ABKLANG", "DECAIM"},
+        {"CRUSH", "RIDUCI", "BITREDUK", "TRITURAR"},
+        {"HARM", "ARMONICI", "OBERTRON", "ARMONIC"},
+        {"PHASE", "FASE", "PHASE", "FASE"},
+        {"SWELL", "GONFIA", "SCHWELL", "OLEAJE"},
+        {"LEVEL", "LIVELLO", "PEGEL", "NIVEL"},
+        {"DENSITY", "DENSITA", "DICHTE", "DENSIDAD"},
+        {"RATE DIV", "DIVISORE", "TEILER", "DIVISION"},
+        {"PUNCH", "IMPATTO", "DRUCK", "PEGADA"},
+        {"CHAOS", "CAOS", "CHAOS", "CAOS"},
+        {"SUB LVL", "LVL SUB", "SUB PEG", "NVL SUB"},
+        {"CLK LVL", "LVL CLK", "CLK PEG", "NVL CLK"},
+        {"GRN LVL", "LVL GRN", "GRN PEG", "NVL GRN"},
+        {"SIN LVL", "LVL SIN", "SIN PEG", "NVL SIN"},
+        {"CUTOFF", "TAGLIO", "GRENZE", "CORTE"},
+        {"RESO", "RISONANZ", "RESONANZ", "RESONANC"},
+        {"MODE", "MODO", "MODUS", "MODO"},
+        {"SWEEP", "SPAZZATA", "VERLAUF", "BARRIDO"},
+        {"TIME MS", "TEMPO MS", "ZEIT MS", "TIEMPO"},
+        {"FDBK", "RITORNO", "RUCKF", "RETROAL"},
+        {"DLY MODE", "MODO DLY", "DLY MOD", "MODO DLY"},
+        {"DLY SEND", "MAND DLY", "DLY WEG", "ENV DLY"},
+        {"GRAVITY", "GRAVITA", "SCHWERE", "GRAVEDAD"},
+        {"SIZE", "DIMENS", "GROSSE", "TAMANO"},
+        {"MOD DEPTH", "PROF MOD", "MOD TIEF", "PROF MOD"},
+        {"MIX", "MISCHIA", "MISCHUNG", "MEZCLA"},
+        {"TIMBRE", "TIMBRO", "KLANG", "TIMBRE"},
+        {"FILTER", "FILTRO", "FILTER", "FILTRO"},
+        {"ROOM", "STANZA", "RAUM", "SALA"},
+        {"MORPH", "TRASFORM", "MORPH", "MORFO"},
+        {"PLACE", "LUOGO", "ORT", "LUGAR"},
+        {"SCALE", "SCALA", "SKALA", "ESCALA"},
+        {"HISS", "FRUSCIO", "RAUSCHEN", "SOPLO"},
+        {"UNREST", "TENSIONE", "UNRUHE", "TENSION"},
+        {"LANG", "LINGUA", "SPRACHE", "IDIOMA"},
+        {"TUNE", "ACCORDA", "STIMMUNG", "AFINAR"},
+        {"GLIDE", "PORTAM", "GLEITEN", "DESLIZ"},
+        {"DRIFT", "DERIVA", "DRIFT", "DERIVA"}
+    };
+    if (!en || alva_lang == 0u || alva_lang >= 4u) return en;
+    for (uint32_t i = 0; i < sizeof(DICT) / sizeof(DICT[0]); i++) {
+        const char *a = DICT[i][0], *b = en;
+        while (*a && *b && *a == *b) { a++; b++; }
+        if (*a == 0 && *b == 0) return DICT[i][alva_lang];
+    }
+    return en;
+}
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Michael (ALVA) */
 /* ALVA's controls, screen and scenes. Part of fm1-base's unity build (after the platform: gfx.c, announce.c and
@@ -1236,11 +1297,8 @@ static void draw_knobs(void)
         int lit = ui.turned_at[k] && now - ui.turned_at[k] < 650u;
         const char *lab = knob_label(ui.page, k);
         if (lit) cv_rect(x, 2, 57, 15, K_RUST);
-        if (alva_lang >= 4u && ui.page == PG_LAYER && ui.sel == 2u) draw_alien_label(x + 2, 4, (uint32_t)(L_START + k), lit ? K_BONE : K_ASH);
-        else if (alva_lang >= 4u && ui.page == PG_SHAPE && ui.sel == 2u) draw_alien_label(x + 2, 4, (uint32_t)(L_PITCH + k), lit ? K_BONE : K_ASH);
-        else if (alva_lang >= 4u && ui.page == PG_OUT) draw_alien_label(x + 2, 4, (uint32_t)(L_LVL + k), lit ? K_BONE : K_ASH);
-        else if (alva_lang >= 4u && ui.page == PG_GLOBAL && k == 0u) draw_alien_label(x + 2, 4, L_SCALE, lit ? K_BONE : K_ASH);
-        else cv_text(x + 2, 4, &FONT_XS, lab ? lab : "", lit ? K_BONE : K_ASH);
+        if (alva_lang >= 4u && lab && lab[0]) draw_alien_text(x + 2, 4, lab, lit ? K_BONE : K_ASH);
+        else cv_text(x + 2, 4, &FONT_XS, lab ? tr_all_labels(lab) : "", lit ? K_BONE : K_ASH);
         knob_value(ui.page, k, t);
         if (text_w(&FONT_M, t) <= 57) cv_text(x + 2, 18, &FONT_M, t, K_BONE);
         else cv_text(x + 2, 24, &FONT_B, t, K_BONE);
