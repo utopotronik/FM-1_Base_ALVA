@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-# MONODRONE's release, from fm1-base's template. A firmware's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
+# ALVA's release, from fm1-base's template. A firmware's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
 # provenance, so the FM-1 Firmware Hub shows them as built from source. From fm1-base's template, as LOOM-8's;
 # after X0X's (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 #
@@ -69,7 +69,7 @@ jobs:
         # the builder checks out without submodules: fm1-base (base/) and its felucca-bsp (base/bsp/), at the
         # commits this one links
         git submodule update --init --recursive
-        # MONODRONE's one change to fm1-base: font_sub (the font draws ^ as µ, for scene 13 µSIEVERT)
+        # ALVA's one change to fm1-base: font_sub (the font draws ^ as µ, for scene 13 µSIEVERT)
         git -C base apply ../tools/base_local.patch
         # the fonts' OpenType features (base/tools/gen_font.py): Pillow's raqm, which loads the system's FriBiDi
         sudo apt-get install -y -qq libfribidi0

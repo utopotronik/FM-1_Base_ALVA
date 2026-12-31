@@ -21,7 +21,7 @@ FM-1, and the CPU guard is still there.
 
 `builds/alva.fwsc` is always the newest; `-L1`..`-L5` are kept so you can step back.
 
-    py -3.12 \\wsl.localhost\Ubuntu\home\michael\Felucca\tools\fm1_install.py --force C:\Users\Michael\Monodrone\builds\alva.fwsc
+    py -3.12 \\wsl.localhost\Ubuntu\home\michael\Felucca\tools\fm1_install.py --force C:\Users\Michael\ALVA\builds\alva.fwsc
 
 To get back to stock: hold **OCT-** while you switch it on, then install M-VAVE's V15 or any other firmware.
 
@@ -143,7 +143,7 @@ reads it over USB; the installer page's "Report a problem" shows it too.
 WSL/Linux, with the JieLi toolchain (`base/tools/get_toolchain.sh`) and the three AC79 SDK files you copied:
 
     git submodule update --init --recursive
-    AC79_SDK=/mnt/c/Users/Michael/Monodrone/_import/sdk-tree ./build.sh     # firmware: app/build/alva.fwsc
+    AC79_SDK=/mnt/c/Users/Michael/ALVA/_import/sdk-tree ./build.sh     # firmware: app/build/alva.fwsc
     ./build.sh --host && app/build/host/alva_host app/tests/basic.txt app/build/host   # the simulator
 
 `AC79_SDK` must point at a folder laid out like the SDK: `cpu/wl82/tools/uboot.boot`, `cpu/wl82/tools/cfg_tool.bin`

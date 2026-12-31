@@ -29,7 +29,7 @@ const st = document.getElementById("status");
 function scanMIDI(m) {
   out = null;
   for (let o of m.outputs.values()) {
-    if (/ALVA|FM-1|MONODRONE/i.test(o.name) || !out) out = o;
+    if (/ALVA|FM-1|ALVA/i.test(o.name) || !out) out = o;
   }
   st.textContent = out ? ("CONNESSO VIA USB-C: " + out.name) : "NESSUN FM-1 RILEVATO VIA USB-C (puoi comunque visualizzare le forme d'onda)";
 }
