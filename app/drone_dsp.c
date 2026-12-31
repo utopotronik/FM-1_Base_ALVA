@@ -36,12 +36,19 @@ static inline float alva_powf(float a, float b) { return alva_expf(b * alva_log2
 #if defined(__EMSCRIPTEN__) || defined(__APPLE__) || defined(__linux__)
 #include <string.h>
 #else
-static inline void *alva_memset(void *dst, int c, size_t n) {
+static inline void *alva_memset(void *dst, int c, unsigned long n) {
     unsigned char *p = (unsigned char *)dst;
     while (n--) *p++ = (unsigned char)c;
     return dst;
 }
+static inline void *alva_memcpy(void *dst, const void *src, unsigned long n) {
+    unsigned char *d = (unsigned char *)dst;
+    const unsigned char *s = (const unsigned char *)src;
+    while (n--) *d++ = *s++;
+    return dst;
+}
 #define memset alva_memset
+#define memcpy alva_memcpy
 #endif
 #else
 static inline void *alva_memset(void *dst, int c, size_t n) {
