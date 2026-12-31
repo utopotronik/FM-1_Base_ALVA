@@ -51,7 +51,14 @@ static inline void *alva_memcpy(void *dst, const void *src, unsigned long n) {
 #define memcpy alva_memcpy
 #endif
 #else
-static inline void *alva_memset(void *dst, int c, size_t n) {
+static inline void *alva_memcpy(void *dst, const void *src, unsigned long n) {
+    unsigned char *d = (unsigned char *)dst;
+    const unsigned char *s = (const unsigned char *)src;
+    while (n--) *d++ = *s++;
+    return dst;
+}
+#define memcpy alva_memcpy
+static inline void *alva_memset(void *dst, int c, unsigned long n) {
     unsigned char *p = (unsigned char *)dst;
     while (n--) *p++ = (unsigned char)c;
     return dst;
