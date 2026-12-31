@@ -1,4 +1,4 @@
-# MONODRONE: the panel, the sound, the scenes
+# ALVA: the panel, the sound, the scenes
 wait 1500
 shot s0_boot.png
 wav play.wav

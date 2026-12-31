@@ -38,7 +38,7 @@ Every hardware and software incarnation of **ALVA** is modeled after a recovered
 
 ## Building & Credits
 
-Built on `fm1-base` and `felucca-bsp` (derived from *Felucca* by Leo Kuroshita / Hügelton Instruments, and *MONODRONE* by Michael Monoeater). Licensed under **MPL-2.0** (see [LICENSE](LICENSE)).
+Built on `fm1-base` and `felucca-bsp` (derived from *Felucca* by Leo Kuroshita / Hügelton Instruments, and *ALVA* by Utopotronik Industrial Acoustic Lab). Licensed under **MPL-2.0** (see [LICENSE](LICENSE)).
 
 ```sh
 ./build.sh --host          # Build host simulator

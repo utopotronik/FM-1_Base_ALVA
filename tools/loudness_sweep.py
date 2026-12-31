@@ -6,7 +6,7 @@ import wave,math,array,subprocess,os,sys,itertools,json
 from concurrent.futures import ThreadPoolExecutor
 KEY=[1,3,5,8,10,13,15,17,20,22,25,0]
 NAME=['BURN','VOID','SHATTER','WARBLE','INFINITE','SHIMMER','THROW','RING','DECIMATE','GATE','SCREAM','ROTATE']
-BASE='/tmp/monodrone-sweep'
+BASE='/tmp/alva-sweep'
 os.makedirs(BASE,exist_ok=True)
 def run(job):
     scene,combo,macros=job
@@ -22,7 +22,7 @@ def run(job):
     for k in combo: t+=f"key {KEY[k]} up\n"
     t+="wait 2500\n"
     open(d+'/t.txt','w').write(t)
-    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','app','build','host','monodrone_host'),d+'/t.txt',d],capture_output=True)
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','app','build','host','alva_host'),d+'/t.txt',d],capture_output=True)
     w=wave.open(d+'/o.wav');n=w.getnframes();sw=w.getsampwidth();ch=w.getnchannels();fr=w.getframerate()
     a=array.array('h' if sw==2 else 'i');a.frombytes(w.readframes(n));full=2**(8*sw-1)
     st=fr//10;r=[]

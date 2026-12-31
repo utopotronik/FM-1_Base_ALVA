@@ -41,7 +41,7 @@ def arr(name, d):
         s += "    " + ", ".join(f"0x{v:02x}" for v in d[i:i + 16]) + ",\n"
     return s + "};\n"
 (R / "app/logo.h").write_text(
-    "/* SPDX-License-Identifier: MPL-2.0\n * Copyright (C) 2026 Michael (MONODRONE) */\n"
+    "/* SPDX-License-Identifier: MPL-2.0\n * Copyright (C) 2026 Michael (ALVA) */\n"
     "/* The MONOEATER head, 1-bit, for the loading screen (tools/gen_logo.py from art/monoeater.svg: do not edit) */\n"
     "#pragma once\n#include <stdint.h>\n"
     f"#define LOGO_N {N}\n#define LOGO_ROW {row}\n" + arr("LOGO_INK", ink) + arr("LOGO_MASK", mask))

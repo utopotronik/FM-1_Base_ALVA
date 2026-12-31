@@ -3,7 +3,7 @@ index eac462c..b578c14 100644
 --- a/app/land.h
 +++ b/app/land.h
 @@ -2,7 +2,7 @@
-  * Copyright (C) 2026 Michael (MONODRONE) */
+  * Copyright (C) 2026 Michael (ALVA) */
  /* The scene strip: a 1-bit place, drawn in code when a scene is chosen, then animated each frame over the sound:
   * REACTOR (cooling towers, the block and its stack, pylons), WASTE (dead trees, poles, a fence, fog), BUNKER (a
 - * concrete bunker in a mound, graffiti, a lamp, wire), PEAKS (mountains, cloud) and FACTORY (a derelict hall, light
