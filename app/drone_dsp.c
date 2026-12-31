@@ -32,7 +32,16 @@ static inline float alva_powf(float a, float b) { return alva_expf(b * alva_log2
 #define log2f alva_log2f
 #define powf alva_powf
 #endif
+#if defined(__EMSCRIPTEN__) || defined(__APPLE__) || defined(__linux__)
 #include <string.h>
+#else
+static inline void *alva_memset(void *dst, int c, size_t n) {
+    unsigned char *p = (unsigned char *)dst;
+    while (n--) *p++ = (unsigned char)c;
+    return dst;
+}
+#define memset alva_memset
+#endif
 
 #define SR 44100.0f
 #define INV_SR (1.0f / SR)
