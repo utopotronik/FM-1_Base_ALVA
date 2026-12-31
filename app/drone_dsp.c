@@ -226,7 +226,11 @@ static inline uint8_t euclid_hit(uint8_t step, uint8_t steps, uint8_t hits, uint
 }
 
 #define GRN_SLOTS 8
+#if defined(__EMSCRIPTEN__) || defined(__APPLE__) || defined(__linux__)
 #define GRN_LEN 2048
+#else
+#define GRN_LEN 1024
+#endif
 #define MAX_GRAINS 12
 static int16_t grn_bank[GRN_SLOTS][GRN_LEN];
 static uint32_t cap_write_pos = 0;
@@ -243,7 +247,15 @@ typedef struct {
 static grain_t grains[MAX_GRAINS];
 static float grn_spawn_timer = 0.0f, grn_scan_ph = 0.0f, live_grn_pit = 1.0f, live_grn_hold = 0.0f, clk_live_hz = 1200.0f, clk_live_ph = 0.0f;
 
+#if defined(__EMSCRIPTEN__) || defined(__APPLE__) || defined(__linux__)
 #define DLY_MAX 44100
+#define DLY_BBD_DIV 1
+#else
+#define DLY_MAX 6144
+#define DLY_BBD_DIV 2
+static uint8_t dly_bbd_tog = 0;
+static float dly_aa_l = 0.0f, dly_aa_r = 0.0f;
+#endif
 static int16_t dly_buf_l[DLY_MAX];
 static int16_t dly_buf_r[DLY_MAX];
 static uint32_t dly_idx = 0;
@@ -253,7 +265,15 @@ static float tape_wow_ph = 0.0f;
 #define FDN_LINES 8
 #define FDN_MAX 1152
 static const uint16_t FDN_LEN[FDN_LINES] = {557, 617, 677, 739, 809, 877, 947, 1019};
+#if defined(__EMSCRIPTEN__) || defined(__APPLE__) || defined(__linux__)
 static float fdn_buf[FDN_LINES][FDN_MAX];
+#define FDN_READ(l, i) (fdn_buf[l][i])
+#define FDN_WRITE(l, i, v) (fdn_buf[l][i] = (v))
+#else
+static int16_t fdn_buf[FDN_LINES][FDN_MAX];
+#define FDN_READ(l, i) ((float)fdn_buf[l][i] * (1.0f / 32768.0f))
+#define FDN_WRITE(l, i, v) do { float _x = (v); if (_x > 0.999f) _x = 0.999f; if (_x < -0.999f) _x = -0.999f; fdn_buf[l][i] = (int16_t)(_x * 32767.0f); } while (0)
+#endif
 static uint16_t fdn_pos[FDN_LINES];
 static float fdn_lp[FDN_LINES];
 static float bh_mod_ph = 0.0f;
@@ -607,14 +627,24 @@ fb_r = floorf(fb_r * 16.0f) * 0.0625f;
 }
 float write_l = fast_tanh(wet_in_l * dly_send + fb_l * dly_fdbk);
 float write_r = fast_tanh(wet_in_r * dly_send + fb_r * dly_fdbk);
+#if DLY_BBD_DIV == 2
+dly_aa_l += 0.45f * (write_l - dly_aa_l);
+dly_aa_r += 0.45f * (write_r - dly_aa_r);
+if ((dly_bbd_tog ^= 1u) == 0u) {
+    dly_buf_l[dly_idx] = (int16_t)(dly_aa_l * 32000.0f);
+    dly_buf_r[dly_idx] = (int16_t)(dly_aa_r * 32000.0f);
+    dly_idx = (dly_idx + 1u) % DLY_MAX;
+}
+#else
 dly_buf_l[dly_idx] = (int16_t)(write_l * 32000.0f);
 dly_buf_r[dly_idx] = (int16_t)(write_r * 32000.0f);
 dly_idx = (dly_idx + 1u) % DLY_MAX;
+#endif
 float rev_in = (s_sub * vs0 + s_clk * vs1 + (s_grn_l + s_grn_r) * 0.5f * vs2 + (s_sin_l + s_sin_r) * 0.5f * vs3 + (dl + dr) * 0.95f) * 0.32f;
 float fdn_sum_l = 0.0f, fdn_sum_r = 0.0f;
 float fdn_avg = 0.0f;
 for (uint32_t k = 0; k < FDN_LINES; k++) {
-float v = fdn_buf[k][fdn_pos[k]];
+float v = FDN_READ(k, fdn_pos[k]);
 fdn_lp[k] += 0.35f * (v - fdn_lp[k]);
 fdn_avg += fdn_lp[k];
 if (k & 1u) fdn_sum_r += fdn_lp[k]; else fdn_sum_l += fdn_lp[k];
@@ -630,7 +660,7 @@ bh_mod_ph += (0.28f + bh_mod * 1.45f) * INV_SR;
             uint32_t r_pos = (fdn_pos[k] + len_k + (uint32_t)m_off) % len_k;
             float v_mod = fdn_buf[k][r_pos];
             float fb = (fdn_avg - (fdn_lp[k] * 0.5f + v_mod * 0.5f)) * bh_size + rev_in;
-            fdn_buf[k][fdn_pos[k]] = fast_tanh(fb);
+            FDN_WRITE(k, fdn_pos[k], fast_tanh(fb));
             fdn_pos[k]++;
             if (fdn_pos[k] >= len_k) fdn_pos[k] = 0;
         }
